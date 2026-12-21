@@ -1403,6 +1403,11 @@ export default function App() {
                     <div key={job.id} className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-xs">
                       <div className="flex justify-between font-bold text-slate-900">
                         <span>#{job.id} - {job.customerName}</span>
+                        {(job.orderNo || job.source === 'order' || job.isOrder) && (
+  <span className="ml-1.5 text-[10px] font-extrabold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded">
+    [Sipariş]
+  </span>
+)}
                         <span className="text-emerald-700">{formatDateTR(job.date)} | {job.time}</span>
                       </div>
                       <p className="text-slate-600">📍 {job.address}</p>
@@ -1577,13 +1582,17 @@ export default function App() {
                   return (
                     <div key={job.id} className="bg-white rounded-2xl p-5 shadow-sm border border-emerald-200 space-y-4">
                       <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-                        <span className="bg-emerald-100 text-emerald-800 font-bold text-xs px-2.5 py-1 rounded-lg">#{job.id} | TAMAMLANDI</span>
+                        <span className="bg-emerald-100 text-emerald-800 font-bold text-xs px-2.5 py-1 rounded-lg">#{job.id} | TAMAMLANDI</span>{(job.orderNo || job.source === 'order' || job.isOrder) && (
+  <span className="ml-1.5 text-[10px] font-extrabold text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded">
+    [Sipariş]
+  </span>
+)}
                         <div className="flex items-center space-x-1">
                           <button type="button" onClick={() => handleRevertJobToActive(job.id)} className="bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-300 text-xs font-bold px-2.5 py-1 rounded-lg flex items-center space-x-1">
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>Aktife Taşı</span>
                           </button>
-                          <button type="button" onClick={() => handleDeleteJob(job.id)} className="text-slate-400 hover:text-rose-600 p-1"><Trash2 className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => handleDeleteJob()} className="text-slate-400 hover:text-rose-600 p-1"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
                       <div>
@@ -2334,6 +2343,11 @@ const yandexMapsUrl = mapLinks.yandex;
           <span className="bg-slate-900 text-emerald-400 font-extrabold text-[11px] px-2.5 py-1 rounded-lg inline-block mb-1">
             #{job.id} | SIRA: #{index + 1}
           </span>
+          {(job.orderNo || job.source === 'order' || job.isOrder) && (
+  <span className="ml-1.5 bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[11px] px-2 py-0.5 rounded-lg inline-block align-middle">
+    [Sipariş]{job.orderNo ? ` #${job.orderNo}` : ''}
+  </span>
+)}
           <h3 className="font-extrabold text-lg text-slate-900">{job.customerName}</h3>
           <p className="text-xs text-blue-600 font-bold">📞 {job.phone} <span className="text-slate-400 font-normal">(ID: {job.customerId})</span></p>
         </div>
