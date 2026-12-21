@@ -116,7 +116,24 @@ const formatDateTR = (dateStr) => {
   }
   return dateStr;
 };
+const getAddressFields = (record) => {
+  const line1 = (record?.addressLine1 ?? record?.address ?? '').trim();
+  const line2 = (record?.addressLine2 ?? '').trim();
+  const locationUrl = (record?.locationUrl ?? '').trim();
+  return { line1, line2, locationUrl };
+};
 
+const getMapLinks = (record) => {
+  const { line1, locationUrl } = getAddressFields(record);
+  if (locationUrl) {
+    return { google: locationUrl, yandex: locationUrl };
+  }
+  const query = encodeURIComponent(line1 || record?.address || '');
+  return {
+    google: `https://www.google.com/maps/search/?api=1&query=${query}`,
+    yandex: `https://yandex.com.tr/harita/?text=${query}`,
+  };
+};
 const getJobFinancialBreakdown = (job) => {
   if (!job) {
     return { subtotal: 0, discountAmount: 0, discountLabel: '', kdvAmount: 0, totalAmount: 0 };
@@ -329,6 +346,9 @@ export default function App() {
   const [newAddress, setNewAddress] = useState('');
   const [newNote, setNewNote] = useState('');
   const [hiddenWorkerNote, setHiddenWorkerNote] = useState('');
+  const [addressLine1, setAddressLine1] = useState('');
+  const [addressLine2, setAddressLine2] = useState('');
+  const [locationUrl, setLocationUrl] = useState('');
   const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
   const [customerType, setCustomerType] = useState('bireysel');
   const [quickName, setQuickName] = useState('');
@@ -617,6 +637,9 @@ export default function App() {
         customerName: newCustomerName,
         phone: newCustomerPhone,
         address: newAddress,
+        addressLine1: newAddress,
+        addressLine2,
+        locationUrl,
         note: newNote,
         hiddenWorkerNote: hiddenWorkerNote,
         items: adminActiveSelectedList,
@@ -677,6 +700,8 @@ export default function App() {
       ]);
 
       setNewCustomerName(''); setNewCustomerPhone(''); setNewAddress(''); setNewNote(''); setHiddenWorkerNote(''); setAdminSelectedItems({}); setDiscountType('none'); setDiscountValue(0); setIncludeKdv(false); setSelectedWorkerDetails([]);
+      setAddressLine2('');
+      setLocationUrl('');
       setActiveTab('jobs');
       alert('İş randevusu başarıyla oluşturuldu!');
     } finally {
@@ -1381,6 +1406,37 @@ export default function App() {
                         <span className="text-emerald-700">{formatDateTR(job.date)} | {job.time}</span>
                       </div>
                       <p className="text-slate-600">📍 {job.address}</p>
+                      {(() => {
+  const addr = getAddressFields(job);
+  const maps = getMapLinks(job);
+  return (
+    <div className="mt-1 space-y-1">
+      {addr.line2 && (
+        <div className="text-xs text-slate-500">
+          Tarif: {addr.line2}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 pt-0.5">
+        <a
+          href={maps.google}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-semibold text-blue-600 underline"
+        >
+          Google Haritalar
+        </a>
+        <a
+          href={maps.yandex}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-semibold text-red-600 underline"
+        >
+          Yandex Harita
+        </a>
+      </div>
+    </div>
+  );
+})()}
                       <p className="text-purple-700 font-bold">
                         👷 Ekip: {formatWorkerNameMasked(job.assignedWorkers)} | Tutar: {job.totalAmount} TL
                         {fin.discountAmount > 0 && (
@@ -1534,6 +1590,37 @@ export default function App() {
                         <h3 className="font-bold text-lg text-slate-900">{job.customerName}</h3>
                         <p className="text-xs text-blue-600 font-bold mt-0.5">📞 {job.phone}</p>
                         <p className="text-xs text-slate-500 mt-0.5">📍 {job.address}</p>
+                        {(() => {
+  const addr = getAddressFields(job);
+  const maps = getMapLinks(job);
+  return (
+    <div className="mt-1 space-y-1">
+      {addr.line2 && (
+        <div className="text-xs text-slate-500">
+          Tarif: {addr.line2}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 pt-0.5">
+        <a
+          href={maps.google}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-semibold text-blue-600 underline"
+        >
+          Google Haritalar
+        </a>
+        <a
+          href={maps.yandex}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs font-semibold text-red-600 underline"
+        >
+          Yandex Harita
+        </a>
+      </div>
+    </div>
+  );
+})()}
                         <p className="text-xs text-emerald-700 font-medium mt-1">👷 Ekip: {formatWorkerNameMasked(job.assignedWorkers)} | Tahsil Edilen: {job.paidAmount} TL</p>
                       </div>
                       <div className="pt-2 border-t flex justify-between items-center text-xs gap-2">
@@ -1632,6 +1719,20 @@ export default function App() {
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-600 mb-1">Açık Adres *</label>
                   <textarea rows={3} required placeholder="İlçe, Mahalle, Cadde, Bina No, Daire..." value={newAddress} onChange={(e) => setNewAddress(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+                  <input
+    type="text"
+    placeholder="2. Satır / Adres Tarifi (Daire, kat, kapı/zil, çevre tarifi)"
+    value={addressLine2}
+    onChange={(e) => setAddressLine2(e.target.value)}
+    className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white mt-2"
+  />
+  <input
+    type="url"
+    placeholder="WhatsApp Konum Linki (https://maps.google.com/... veya https://yandex.com/...)"
+    value={locationUrl}
+    onChange={(e) => setLocationUrl(e.target.value)}
+    className="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white mt-2"
+  />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-indigo-700 mb-1">🔒 Gizli Saha Notu (Müşteriye WhatsApp mesajlarında GİTMEZ)</label>
@@ -2211,9 +2312,9 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
   
   const totalCollectedSoFar = payRows.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const formattedDate = formatDateTR(job.date);
-  const encodedAddress = encodeURIComponent(job.address || '');
-  const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
-  const yandexMapsUrl = `https://yandex.com.tr/harita/?text=${encodedAddress}`;
+const mapLinks = getMapLinks(job);
+const googleMapsUrl = mapLinks.google;
+const yandexMapsUrl = mapLinks.yandex;
   const fin = getJobFinancialBreakdown(job);
 
   const onSaveClick = async (isCompleted) => {
