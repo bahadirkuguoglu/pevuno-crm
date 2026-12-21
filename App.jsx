@@ -162,7 +162,59 @@ const getJobFinancialBreakdown = (job) => {
   }
   return { subtotal, discountAmount, discountLabel, kdvAmount, totalAmount };
 };
+const calculateUpdatedJobTotals = (job, nextItems) => {
+  const items = Array.isArray(nextItems) ? nextItems : [];
+  const subtotal = items.reduce(
+    (sum, item) => sum + ((Number(item.qty) || 0) * (Number(item.unitPrice) || 0)),
+    0
+  );
+  const discountAmount = Number(job?.discountAmount) || 0;
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const kdvRate = Number(job?.kdvRate) || 0;
+  const kdvAmount = job?.includeKdv
+    ? Number((discountedSubtotal * (kdvRate / 100)).toFixed(2))
+    : 0;
+  const totalAmount = Number((discountedSubtotal + kdvAmount).toFixed(2));
+  const estimatedDurationMinutes = items.reduce(
+    (sum, item) => sum + ((Number(item.qty) || 0) * (Number(item.durationMinutes) || 0)),
+    0
+  );
 
+  return {
+    subtotal,
+    discountAmount,
+    kdvAmount,
+    totalAmount,
+    estimatedDurationMinutes,
+  };
+};
+
+const buildOrderUpdateWhatsAppUrl = (job, totals) => {
+  const phone = (job?.phone || '').replace(/\D/g, '');
+  const lines = (job?.items || [])
+    .map((it) => `- ${it.name} x${it.qty}`)
+    .join('\n');
+  const text = [
+    `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
+    `#${job?.id} numaralı randevu/siparişiniz güncellenmiştir.`,
+    lines ? `Kalemler:\n${lines}` : '',
+    `Tahmini Süre: ${totals.estimatedDurationMinutes} dk`,
+    `Net Tutar: ${totals.totalAmount} TL`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+};
+
+const buildOrderCancelWhatsAppUrl = (job) => {
+  const phone = (job?.phone || '').replace(/\D/g, '');
+  const text = [
+    `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
+    `#${job?.id} numaralı randevunuzun iptal edildiğini bilgilerinize sunarız.`,
+    'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı oluruz.',
+  ].join('\n');
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+};
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
     const saved = localStorage.getItem('pevuno_logged_user');
@@ -754,7 +806,42 @@ export default function App() {
       setTimeout(() => { isMutatingRef.current = false; }, 3000);
     }
   };
+const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
+  if (!job) return;
+  const currentItems = Array.isArray(job.items) ? [...job.items] : [];
+  const target = currentItems[itemIndex];
+  if (!target) return;
 
+  const nextQty = (Number(target.qty) || 0) + delta;
+  const updatedItems =
+    nextQty <= 0
+      ? currentItems.filter((_, idx) => idx !== itemIndex)
+      : currentItems.map((it, idx) =>
+          idx === itemIndex ? { ...it, qty: nextQty } : it
+        );
+
+  const totals = calculateUpdatedJobTotals(job, updatedItems);
+  const patch = {
+    items: updatedItems,
+    subtotal: totals.subtotal,
+    discountAmount: totals.discountAmount,
+    kdvAmount: totals.kdvAmount,
+    totalAmount: totals.totalAmount,
+    estimatedDurationMinutes: totals.estimatedDurationMinutes,
+  };
+
+  const updatedJobsList = Array.isArray(jobs)
+    ? jobs.map((j) => (j.id === job.id ? { ...j, ...patch } : j))
+    : jobs;
+
+  setJobs(updatedJobsList);
+  if (Array.isArray(updatedJobsList)) {
+    localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
+    if (typeof saveSupabaseData === 'function') {
+      await saveSupabaseData('jobs', updatedJobsList);
+    }
+  }
+};
   const handleRevertJobToActive = async (jobId) => {
     if (confirm('Bu işi tekrar Aktif İşler listesine almak istediğinize emin misiniz?')) {
       isMutatingRef.current = true;
@@ -2390,11 +2477,53 @@ const yandexMapsUrl = mapLinks.yandex;
       <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
         <span className="font-bold text-slate-700 block border-b pb-1 uppercase">İşlem Yapılacak Ürünler</span>
         {job.items?.map((item, iIdx) => (
-          <div key={iIdx} className="flex justify-between text-slate-700 py-0.5">
-            <span>• {item.serviceName} x{item.qty}</span>
-            <span className="font-semibold">{item.qty * item.unitPrice} TL</span>
-          </div>
+         <div key={iIdx} className="flex items-center justify-between text-slate-700 py-0.5 gap-2">
+  <span>• {item.serviceName}</span>
+  <div className="flex items-center gap-1.5">
+    <button
+      type="button"
+      onClick={() => handleAdjustJobItemQty(job, iIdx, -1)}
+      className="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[11px]"
+      title="Adedi azalt"
+    >
+      -
+    </button>
+    <span className="font-bold text-slate-900 min-w-[24px] text-center">x{item.qty}</span>
+    <button
+      type="button"
+      onClick={() => handleAdjustJobItemQty(job, iIdx, 1)}
+      className="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[11px]"
+      title="Adedi artır"
+    >
+      +
+    </button>
+    <span className="font-semibold ml-1">{item.qty * item.unitPrice} TL</span>
+  </div>
+</div>
         ))}
+        {(() => {
+  const liveTotals = calculateUpdatedJobTotals(job, job.items);
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-1.5">
+      <a
+        href={buildOrderUpdateWhatsAppUrl(job, liveTotals)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+      >
+        WhatsApp: Güncellendi
+      </a>
+      <a
+        href={buildOrderCancelWhatsAppUrl(job)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-bold"
+      >
+        WhatsApp: İptal Bildirimi
+      </a>
+    </div>
+  );
+})()}
         <div className="pt-1.5 mt-1 border-t border-slate-200 space-y-0.5 text-right">
           {fin.discountAmount > 0 && (
             <>
