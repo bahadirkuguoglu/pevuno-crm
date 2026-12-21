@@ -897,33 +897,6 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
   }
 };
 
-const handleDeleteJob = async (jobId) => {
-  if (!jobId) return;
-  if (!confirm('Bu deneme/iş kaydını kalıcı olarak silmek istiyor musunuz?')) return;
-
-  if (typeof isMutatingRef !== 'undefined') {
-    isMutatingRef.current = true;
-  }
-
-  try {
-    const updatedJobsList = Array.isArray(jobs)
-      ? jobs.filter((j) => j.id !== jobId)
-      : [];
-
-    setJobs(updatedJobsList);
-    localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
-
-    if (typeof saveSupabaseData === 'function') {
-      await saveSupabaseData('jobs', updatedJobsList);
-    }
-  } finally {
-    if (typeof isMutatingRef !== 'undefined') {
-      setTimeout(() => {
-        isMutatingRef.current = false;
-      }, 3000);
-    }
-  }
-};
   const handleRevertJobToActive = async (jobId) => {
     if (confirm('Bu işi tekrar Aktif İşler listesine almak istediğinize emin misiniz?')) {
       isMutatingRef.current = true;
