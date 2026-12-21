@@ -765,7 +765,11 @@ export default function App() {
     if (confirm('Bu iş kaydını silmek istediğinize emin misiniz?')) {
       isMutatingRef.current = true;
       try {
-        const updatedJobsList = jobs.filter(j => j.id !== jobId);
+const targetId = String(jobId);
+   const updatedJobsList = Array.isArray(jobs)
+     ? jobs.filter((j) => String(j.id) !== targetId)
+     : [];
+   console.log('Silinen jobId:', jobId, 'Kalan iş sayısı:', updatedJobsList.length);
         setJobs(updatedJobsList);
         localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
         await saveSupabaseData('jobs', updatedJobsList);
