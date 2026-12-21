@@ -842,6 +842,88 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
     }
   }
 };
+  const handleAddJobItem = async (job, serviceObj) => {
+  if (!job || !serviceObj) return;
+  const currentItems = Array.isArray(job.items) ? [...job.items] : [];
+  const serviceName = serviceObj.name || serviceObj.serviceName || 'Hizmet';
+  const unitPrice = Number(serviceObj.price ?? serviceObj.unitPrice) || 0;
+  const durationMinutes = Number(serviceObj.durationMinutes ?? serviceObj.duration) || 0;
+
+  const existingIdx = currentItems.findIndex(
+    (it) => (it.serviceName || it.name) === serviceName
+  );
+
+  const updatedItems =
+    existingIdx >= 0
+      ? currentItems.map((it, idx) =>
+          idx === existingIdx
+            ? { ...it, qty: (Number(it.qty) || 0) + 1 }
+            : it
+        )
+      : [
+          ...currentItems,
+          {
+            serviceName,
+            name: serviceName,
+            qty: 1,
+            unitPrice,
+            durationMinutes,
+          },
+        ];
+
+  const totals = calculateUpdatedJobTotals(job, updatedItems);
+  const updatedJobsList = Array.isArray(jobs)
+    ? jobs.map((j) =>
+        j.id === job.id
+          ? {
+              ...j,
+              items: updatedItems,
+              subtotal: totals.subtotal,
+              discountAmount: totals.discountAmount,
+              kdvAmount: totals.kdvAmount,
+              totalAmount: totals.totalAmount,
+              estimatedDurationMinutes: totals.estimatedDurationMinutes,
+            }
+          : j
+      )
+    : jobs;
+
+  setJobs(updatedJobsList);
+  if (Array.isArray(updatedJobsList)) {
+    localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
+    if (typeof saveSupabaseData === 'function') {
+      await saveSupabaseData('jobs', updatedJobsList);
+    }
+  }
+};
+
+const handleDeleteJob = async (jobId) => {
+  if (!jobId) return;
+  if (!confirm('Bu deneme/iş kaydını kalıcı olarak silmek istiyor musunuz?')) return;
+
+  if (typeof isMutatingRef !== 'undefined') {
+    isMutatingRef.current = true;
+  }
+
+  try {
+    const updatedJobsList = Array.isArray(jobs)
+      ? jobs.filter((j) => j.id !== jobId)
+      : [];
+
+    setJobs(updatedJobsList);
+    localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
+
+    if (typeof saveSupabaseData === 'function') {
+      await saveSupabaseData('jobs', updatedJobsList);
+    }
+  } finally {
+    if (typeof isMutatingRef !== 'undefined') {
+      setTimeout(() => {
+        isMutatingRef.current = false;
+      }, 3000);
+    }
+  }
+};
   const handleRevertJobToActive = async (jobId) => {
     if (confirm('Bu işi tekrar Aktif İşler listesine almak istediğinize emin misiniz?')) {
       isMutatingRef.current = true;
@@ -2524,6 +2606,36 @@ const yandexMapsUrl = mapLinks.yandex;
     </div>
   );
 })()}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+  <select
+    defaultValue=""
+    onChange={(e) => {
+      const val = e.target.value;
+      if (!val) return;
+      const [serviceName, unitPrice, durationMinutes] = val.split('|');
+      handleAddJobItem(job, {
+        serviceName,
+        unitPrice: Number(unitPrice) || 0,
+        durationMinutes: Number(durationMinutes) || 0,
+      });
+      e.target.value = '';
+    }}
+    className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
+  >
+    <option value="">+ Hizmet/Ürün Ekle</option>
+    <option value="Berjer|0|20">Berjer</option>
+    <option value="Yatak|0|30">Yatak</option>
+    <option value="Koltuk Takımı|0|45">Koltuk Takımı</option>
+  </select>
+
+  <button
+    type="button"
+    onClick={() => handleDeleteJob(job.id)}
+    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[11px] font-bold"
+  >
+    İşi Sil
+  </button>
+</div>
         <div className="pt-1.5 mt-1 border-t border-slate-200 space-y-0.5 text-right">
           {fin.discountAmount > 0 && (
             <>
