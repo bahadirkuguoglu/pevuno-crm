@@ -2634,7 +2634,7 @@ const yandexMapsUrl = mapLinks.yandex;
       setJobs(updatedJobsList);
       localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
       if (typeof saveSupabaseData === 'function') {
-        await saveSupabaseData('jobs', updatedJobsList);
+        saveSupabaseData('jobs', updatedJobsList);
       }
       e.target.value = '';
     }}
