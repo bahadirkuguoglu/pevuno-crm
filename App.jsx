@@ -2590,11 +2590,52 @@ const yandexMapsUrl = mapLinks.yandex;
       const val = e.target.value;
       if (!val) return;
       const [serviceName, unitPrice, durationMinutes] = val.split('|');
-      handleAddJobItem(job, {
-        serviceName,
-        unitPrice: Number(unitPrice) || 0,
-        durationMinutes: Number(durationMinutes) || 0,
-      });
+      const currentItems = Array.isArray(job.items) ? [...job.items] : [];
+      const idx = currentItems.findIndex(
+        (it) => (it.serviceName || it.name) === serviceName
+      );
+      const updatedItems =
+        idx >= 0
+          ? currentItems.map((it, i) =>
+              i === idx ? { ...it, qty: (Number(it.qty) || 0) + 1 } : it
+            )
+          : [
+              ...currentItems,
+              {
+                serviceName,
+                name: serviceName,
+                qty: 1,
+                unitPrice: Number(unitPrice) || 0,
+                durationMinutes: Number(durationMinutes) || 0,
+              },
+            ];
+
+      const nextSubtotal = updatedItems.reduce(
+        (sum, it) => sum + (Number(it.qty) || 1) * (Number(it.unitPrice) || 0),
+        0
+      );
+      const nextDuration = updatedItems.reduce(
+        (sum, it) =>
+          sum + (Number(it.qty) || 1) * (Number(it.durationMinutes) || 0),
+        0
+      );
+
+      const updatedJobsList = jobs.map((j) =>
+        String(j.id) === String(job.id)
+          ? {
+              ...j,
+              items: updatedItems,
+              totalAmount: nextSubtotal,
+              totalDurationMinutes: nextDuration,
+            }
+          : j
+      );
+
+      setJobs(updatedJobsList);
+      localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
+      if (typeof saveSupabaseData === 'function') {
+        await saveSupabaseData('jobs', updatedJobsList);
+      }
       e.target.value = '';
     }}
     className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
@@ -2606,12 +2647,19 @@ const yandexMapsUrl = mapLinks.yandex;
   </select>
 
   <button
-    type="button"
-    onClick={() => handleDeleteJob(job.id)}
-    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[11px] font-bold"
-  >
-    İşi Sil
-  </button>
+  type="button"
+  onClick={() => {
+    const targetId = job?.id ?? job?.jobId;
+    if (!targetId) {
+      alert('Bu kartta iş ID bulunamadı, silme yapılamıyor.');
+      return;
+    }
+    handleDeleteJob(targetId);
+  }}
+  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[11px] font-bold"
+>
+  İşi Sil
+</button>
 </div>
         <div className="pt-1.5 mt-1 border-t border-slate-200 space-y-0.5 text-right">
           {fin.discountAmount > 0 && (
