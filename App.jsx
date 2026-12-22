@@ -811,6 +811,7 @@ const targetId = String(jobId);
     }
   };
 const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
+  isMutatingRef.current = true;
   if (!job) return;
   const currentItems = Array.isArray(job.items) ? [...job.items] : [];
   const target = currentItems[itemIndex];
@@ -892,12 +893,17 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
       )
     : jobs;
 
-  setJobs(updatedJobsList);
-  if (Array.isArray(updatedJobsList)) {
-    localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
-    if (typeof saveSupabaseData === 'function') {
-      await saveSupabaseData('jobs', updatedJobsList);
+  isMutatingRef.current = true;
+  try {
+    setJobs(updatedJobsList);
+    if (Array.isArray(updatedJobsList)) {
+      localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
+      if (typeof saveSupabaseData === 'function') {
+        await saveSupabaseData('jobs', updatedJobsList);
+      }
     }
+  } finally {
+    setTimeout(() => { isMutatingRef.current = false; }, 3000);
   }
 };
 
@@ -1330,7 +1336,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
             </div>
             <div className="text-right">
               <div className="text-xl font-black text-emerald-700">{calcSubTotal} TL</div>
-              <div className="text-xs font-bold text-purple-700">⏱️ ~{calcTotalDuration} dk</div>
+              <div className="text-xs font-bold text-purple-700">⏱️ ~${calcTotalDuration} dk</div>
             </div>
           </div>
 
@@ -1342,7 +1348,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
                 return;
               }
               const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
-              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~{calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum.`;
+              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum.`;
               window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
@@ -1654,6 +1660,9 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
                     handleSaveJobPaymentAndComplete={handleSaveJobPaymentAndComplete}
                     sendWhatsAppMessage={sendWhatsAppMessage}
                     setSelectedJobForReceipt={setSelectedJobForReceipt}
+                    handleAdjustJobItemQty={handleAdjustJobItemQty}
+handleAddJobItem={handleAddJobItem}
+handleDeleteJob={handleDeleteJob}
                   />
                 );
               })}
@@ -1689,6 +1698,9 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
                     handleSaveJobPaymentAndComplete={handleSaveJobPaymentAndComplete}
                     sendWhatsAppMessage={sendWhatsAppMessage}
                     setSelectedJobForReceipt={setSelectedJobForReceipt}
+                    handleAdjustJobItemQty={handleAdjustJobItemQty}
+handleAddJobItem={handleAddJobItem}
+handleDeleteJob={handleDeleteJob}
                   />
                 );
               })}
@@ -2441,7 +2453,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
   );
 }
 
-function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt }) {
+function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob}) {
   const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -2590,52 +2602,12 @@ const yandexMapsUrl = mapLinks.yandex;
       const val = e.target.value;
       if (!val) return;
       const [serviceName, unitPrice, durationMinutes] = val.split('|');
-      const currentItems = Array.isArray(job.items) ? [...job.items] : [];
-      const idx = currentItems.findIndex(
-        (it) => (it.serviceName || it.name) === serviceName
-      );
-      const updatedItems =
-        idx >= 0
-          ? currentItems.map((it, i) =>
-              i === idx ? { ...it, qty: (Number(it.qty) || 0) + 1 } : it
-            )
-          : [
-              ...currentItems,
-              {
-                serviceName,
-                name: serviceName,
-                qty: 1,
-                unitPrice: Number(unitPrice) || 0,
-                durationMinutes: Number(durationMinutes) || 0,
-              },
-            ];
-
-      const nextSubtotal = updatedItems.reduce(
-        (sum, it) => sum + (Number(it.qty) || 1) * (Number(it.unitPrice) || 0),
-        0
-      );
-      const nextDuration = updatedItems.reduce(
-        (sum, it) =>
-          sum + (Number(it.qty) || 1) * (Number(it.durationMinutes) || 0),
-        0
-      );
-
-      const updatedJobsList = jobs.map((j) =>
-        String(j.id) === String(job.id)
-          ? {
-              ...j,
-              items: updatedItems,
-              totalAmount: nextSubtotal,
-              totalDurationMinutes: nextDuration,
-            }
-          : j
-      );
-
-      setJobs(updatedJobsList);
-      localStorage.setItem('pevuno_jobs', JSON.stringify(updatedJobsList));
-      if (typeof saveSupabaseData === 'function') {
-        saveSupabaseData('jobs', updatedJobsList);
-      }
+    handleAddJobItem(job, {
+  serviceName,
+  name: serviceName,
+  unitPrice: Number(unitPrice) || 0,
+  durationMinutes: Number(durationMinutes) || 0,
+});
       e.target.value = '';
     }}
     className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
