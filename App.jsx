@@ -2542,6 +2542,9 @@ function Rolling14DayCalendar({
   const baseMonday = getMondayOfWeek(new Date());
   baseMonday.setDate(baseMonday.getDate() + weekOffset * 14);
 
+  const todayKey = toIsoDateKey(new Date());
+  const activeSelectedDay = selectedDay || todayKey;
+
   const days = Array.from({ length: 14 }, (_, idx) => {
     const d = new Date(baseMonday);
     d.setDate(baseMonday.getDate() + idx);
@@ -2550,124 +2553,161 @@ function Rolling14DayCalendar({
       date: d,
       label: d.toLocaleDateString('tr-TR', { weekday: 'short' }),
       dayNum: d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }),
-      isToday: toIsoDateKey(d) === toIsoDateKey(new Date()),
+      isToday: toIsoDateKey(d) === todayKey,
     };
   });
 
-  const visibleJobs = jobs.filter((job) => {
+  const filteredJobs = (jobs || []).filter((job) => {
     if (!onlyWorkerJobs) return true;
-    const assigned = job.assignedWorkers || job.workers || job.workerNames || [];
-    if (Array.isArray(assigned)) {
-      return assigned.some((w) =>
-        typeof w === 'string'
-          ? w === currentUser?.name
-          : w?.name === currentUser?.name || w?.id === currentUser?.id
-      );
-    }
-    return job.workerName === currentUser?.name;
+    const assigned = job.assignedWorkers || job.workers || [];
+    const currentName = (currentUser?.name || currentUser?.fullName || '').toLowerCase();
+    const currentId = currentUser?.id;
+    return assigned.some((w) => {
+      if (typeof w === 'string') {
+        return currentName && w.toLowerCase().includes(currentName);
+      }
+      return (currentId && w?.id === currentId) ||
+        (currentName && (w?.name || '').toLowerCase().includes(currentName));
+    });
   });
 
-  const jobsByDay = visibleJobs.reduce((acc, job) => {
+  const jobsByDay = filteredJobs.reduce((acc, job) => {
     const rawDate = job.date || job.scheduledDate || job.startDate;
-    if (!rawDate) return acc;
-    const key = String(rawDate).slice(0, 10);
+    const key = rawDate ? toIsoDateKey(rawDate) : '';
+    if (!key) return acc;
     if (!acc[key]) acc[key] = [];
     acc[key].push(job);
     return acc;
   }, {});
 
-  const selectedDayJobs = jobsByDay[selectedDay] || [];
+  const selectedJobs = jobsByDay[activeSelectedDay] || [];
+  const rangeStart = days[0]?.dayNum || '';
+  const rangeEnd = days[days.length - 1]?.dayNum || '';
+
+  const getStatusBadgeClass = (status) => {
+    const normalized = String(status || '').toLowerCase();
+    if (normalized.includes('tamam') || normalized.includes('bitti') || normalized.includes('done')) {
+      return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+    }
+    return 'bg-amber-100 text-amber-800 border-amber-300';
+  };
 
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+    <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-slate-800">
-            2 Haftalık Kayan Takvim (14 Gün)
-          </h3>
-          <p className="text-[11px] text-slate-500">
-            {days[0].dayNum} – {days[13].dayNum}
-            {onlyWorkerJobs ? ' • Sana Atanan İşler' : ' • Tüm İşler'}
+          <h3 className="text-base font-bold text-slate-900">2 Haftalık Kayan Takvim (14 Gün)</h3>
+          <p className="text-xs text-slate-500">
+            {rangeStart} – {rangeEnd} • {onlyWorkerJobs ? 'İşlerim' : 'Tüm İşler'}
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onChangeWeekOffset(weekOffset - 1)}
-            className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            onClick={() => onChangeWeekOffset?.((prev) => prev - 1)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700"
           >
             ← 2 Hafta
           </button>
           <button
             type="button"
             onClick={() => {
-              onChangeWeekOffset(0);
-              onSelectDay(toIsoDateKey(new Date()));
+              onChangeWeekOffset?.(0);
+              onSelectDay?.(todayKey);
             }}
-            className="px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700"
           >
             Bugüne Dön
           </button>
           <button
             type="button"
-            onClick={() => onChangeWeekOffset(weekOffset + 1)}
-            className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            onClick={() => onChangeWeekOffset?.((prev) => prev + 1)}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700"
           >
             2 Hafta →
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5 pt-2.5">
-        {days.map((d) => {
-          const dayJobs = jobsByDay[d.key] || [];
-          const isSelected = selectedDay === d.key;
+      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
+        {days.map((day) => {
+          const dayJobs = jobsByDay[day.key] || [];
+          const hasJobs = dayJobs.length > 0;
+          const isSelected = day.key === activeSelectedDay;
+
           return (
             <button
-              key={d.key}
+              key={day.key}
               type="button"
-              onClick={() => onSelectDay(d.key)}
-              className={`text-left rounded-lg border p-2 transition ${
+              onClick={() => onSelectDay?.(day.key)}
+              className={`text-left p-3 rounded-xl border transition min-h-[72px] flex flex-col justify-between ${
                 isSelected
-                  ? 'border-slate-900 bg-slate-900 text-white'
-                  : d.isToday
-                  ? 'border-sky-400 bg-sky-50/70 text-slate-900'
-                  : 'border-slate-200 bg-slate-50/60 text-slate-800 hover:bg-slate-100'
+                  ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
+                  : day.isToday
+                  ? 'bg-sky-50/60 border-sky-300 text-slate-900 hover:bg-sky-50'
+                  : 'bg-white border-slate-200 text-slate-900 hover:bg-slate-50'
               }`}
             >
-              <div className="flex items-center justify-between text-[11px] font-semibold">
-                <span>{d.label}</span>
-                <span>{d.dayNum}</span>
+              <div className="flex items-center justify-between text-xs font-semibold">
+                <span className={isSelected ? 'text-slate-200' : 'text-slate-600'}>{day.label}</span>
+                <span className={isSelected ? 'text-white' : 'text-slate-800'}>{day.dayNum}</span>
               </div>
-              <div className="mt-1 text-[11px] opacity-80">
-                {dayJobs.length > 0 ? `${dayJobs.length} iş` : 'Boş'}
-              </div>
+
+              {hasJobs ? (
+                <div className="mt-2">
+                  <span
+                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                      isSelected
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    }`}
+                  >
+                    {dayJobs.length} iş
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-2 h-[22px]" />
+              )}
             </button>
           );
         })}
       </div>
 
-      <div className="mt-3 pt-2.5 border-t border-slate-100">
-        <div className="text-xs font-bold text-slate-700 mb-1.5">
-          Seçili Gün İşleri ({selectedDay})
+      <div className="space-y-2 pt-1">
+        <div className="text-xs font-bold text-slate-700">
+          Seçili Gün İşleri ({activeSelectedDay})
         </div>
-        {selectedDayJobs.length === 0 ? (
-          <div className="text-xs text-slate-400">Bu gün için kayıtlı iş yok.</div>
+
+        {selectedJobs.length === 0 ? (
+          <div className="text-xs text-slate-400 border border-slate-200 rounded-xl px-4 py-3">
+            Bu gün için kayıtlı iş bulunmuyor.
+          </div>
         ) : (
-          <div className="space-y-1.5">
-            {selectedDayJobs.map((job) => (
-              <div
-                key={job.id}
-                onClick={() => onSelectJob?.(job)}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
-              >
-                <span className="font-semibold text-slate-800">
-                  {job.time ? `${job.time} • ` : ''}
-                  {job.customerName || job.title || 'İş Kaydı'}
-                </span>
-                <span className="text-slate-500">{job.status || 'Planlandı'}</span>
-              </div>
-            ))}
+          <div className="space-y-2">
+            {selectedJobs.map((job, idx) => {
+              const statusText = job.status || 'Sırada / Randevu';
+              return (
+                <div
+                  key={job.id || idx}
+                  onClick={() => onSelectJob?.(job)}
+                  className={`flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm ${
+                    onSelectJob ? 'cursor-pointer hover:bg-slate-50' : ''
+                  }`}
+                >
+                  <div className="font-semibold text-slate-800">
+                    {job.time ? `${job.time} • ` : ''}
+                    {job.customerName || job.title || `#${job.id}`}
+                  </div>
+                  <span
+                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
+                      statusText
+                    )}`}
+                  >
+                    {statusText}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
