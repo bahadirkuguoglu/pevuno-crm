@@ -228,7 +228,8 @@ export default function App() {
   const [isSynced, setIsSynced] = useState(true);
   const receiptRef = useRef(null);
   const isMutatingRef = useRef(false);
-
+const [calendarWeekOffset, setCalendarWeekOffset] = useState(0);
+const [selectedCalendarDay, setSelectedCalendarDay] = useState(() => toIsoDateKey(new Date()));
   const [categories, setCategories] = useState(() => {
     const saved = localStorage.getItem('pevuno_categories');
     return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
@@ -494,7 +495,22 @@ export default function App() {
     const endMins = String(startDate.getMinutes()).padStart(2, '0');
     return `${endHours}:${endMins}`;
   };
+const getMondayOfWeek = (dateInput = new Date()) => {
+  const d = new Date(dateInput);
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d;
+};
 
+const toIsoDateKey = (dateInput) => {
+  const d = new Date(dateInput);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
   const groupedAdminServicesByBaseName = services.reduce((acc, srv) => {
     const cat = srv.category || 'Genel Alanlar';
     if (!acc[cat]) acc[cat] = {};
@@ -1631,6 +1647,15 @@ const category =
                 )}
               </div>
             </div>
+            <Rolling14DayCalendar
+  jobs={jobs}
+  weekOffset={calendarWeekOffset}
+  onChangeWeekOffset={setCalendarWeekOffset}
+  selectedDay={selectedCalendarDay}
+  onSelectDay={setSelectedCalendarDay}
+  currentUser={currentUser}
+  onlyWorkerJobs={false}
+/>
           </div>
         )}
 
@@ -1640,6 +1665,15 @@ const category =
               <h2 className="text-2xl font-black">Hoş Geldin, {cleanCurrentUserName} 👷</h2>
               <p className="text-xs text-slate-300">Saha Personeli Performans, Tamamlanan İş Sayısı ve Kazanç Paneli</p>
             </div>
+            <Rolling14DayCalendar
+  jobs={jobs}
+  weekOffset={calendarWeekOffset}
+  onChangeWeekOffset={setCalendarWeekOffset}
+  selectedDay={selectedCalendarDay}
+  onSelectDay={setSelectedCalendarDay}
+  currentUser={currentUser}
+  onlyWorkerJobs={true}
+/>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
                 <span className="text-[11px] font-bold text-slate-400 uppercase">Tamamladığım İş</span>
@@ -2477,7 +2511,151 @@ handleDeleteJob={handleDeleteJob}
     </div>
   );
 }
+function Rolling14DayCalendar({
+  jobs = [],
+  weekOffset = 0,
+  onChangeWeekOffset,
+  selectedDay,
+  onSelectDay,
+  currentUser,
+  onlyWorkerJobs = false,
+  onSelectJob,
+}) {
+  const baseMonday = getMondayOfWeek(new Date());
+  baseMonday.setDate(baseMonday.getDate() + weekOffset * 14);
 
+  const days = Array.from({ length: 14 }, (_, idx) => {
+    const d = new Date(baseMonday);
+    d.setDate(baseMonday.getDate() + idx);
+    return {
+      key: toIsoDateKey(d),
+      date: d,
+      label: d.toLocaleDateString('tr-TR', { weekday: 'short' }),
+      dayNum: d.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }),
+      isToday: toIsoDateKey(d) === toIsoDateKey(new Date()),
+    };
+  });
+
+  const visibleJobs = jobs.filter((job) => {
+    if (!onlyWorkerJobs) return true;
+    const assigned = job.assignedWorkers || job.workers || job.workerNames || [];
+    if (Array.isArray(assigned)) {
+      return assigned.some((w) =>
+        typeof w === 'string'
+          ? w === currentUser?.name
+          : w?.name === currentUser?.name || w?.id === currentUser?.id
+      );
+    }
+    return job.workerName === currentUser?.name;
+  });
+
+  const jobsByDay = visibleJobs.reduce((acc, job) => {
+    const rawDate = job.date || job.scheduledDate || job.startDate;
+    if (!rawDate) return acc;
+    const key = String(rawDate).slice(0, 10);
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(job);
+    return acc;
+  }, {});
+
+  const selectedDayJobs = jobsByDay[selectedDay] || [];
+
+  return (
+    <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <div>
+          <h3 className="text-sm font-bold text-slate-800">
+            2 Haftalık Kayan Takvim (14 Gün)
+          </h3>
+          <p className="text-[11px] text-slate-500">
+            {days[0].dayNum} – {days[13].dayNum}
+            {onlyWorkerJobs ? ' • Sana Atanan İşler' : ' • Tüm İşler'}
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onChangeWeekOffset(weekOffset - 1)}
+            className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            ← 2 Hafta
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onChangeWeekOffset(0);
+              onSelectDay(toIsoDateKey(new Date()));
+            }}
+            className="px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 text-xs font-semibold text-sky-700 hover:bg-sky-100"
+          >
+            Bugüne Dön
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeWeekOffset(weekOffset + 1)}
+            className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            2 Hafta →
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5 pt-2.5">
+        {days.map((d) => {
+          const dayJobs = jobsByDay[d.key] || [];
+          const isSelected = selectedDay === d.key;
+          return (
+            <button
+              key={d.key}
+              type="button"
+              onClick={() => onSelectDay(d.key)}
+              className={`text-left rounded-lg border p-2 transition ${
+                isSelected
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : d.isToday
+                  ? 'border-sky-400 bg-sky-50/70 text-slate-900'
+                  : 'border-slate-200 bg-slate-50/60 text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              <div className="flex items-center justify-between text-[11px] font-semibold">
+                <span>{d.label}</span>
+                <span>{d.dayNum}</span>
+              </div>
+              <div className="mt-1 text-[11px] opacity-80">
+                {dayJobs.length > 0 ? `${dayJobs.length} iş` : 'Boş'}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 pt-2.5 border-t border-slate-100">
+        <div className="text-xs font-bold text-slate-700 mb-1.5">
+          Seçili Gün İşleri ({selectedDay})
+        </div>
+        {selectedDayJobs.length === 0 ? (
+          <div className="text-xs text-slate-400">Bu gün için kayıtlı iş yok.</div>
+        ) : (
+          <div className="space-y-1.5">
+            {selectedDayJobs.map((job) => (
+              <div
+                key={job.id}
+                onClick={() => onSelectJob?.(job)}
+                className="flex items-center justify-between rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+              >
+                <span className="font-semibold text-slate-800">
+                  {job.time ? `${job.time} • ` : ''}
+                  {job.customerName || job.title || 'İş Kaydı'}
+                </span>
+                <span className="text-slate-500">{job.status || 'Planlandı'}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [] }) {
   const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
