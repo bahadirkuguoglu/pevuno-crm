@@ -229,7 +229,7 @@ export default function App() {
   const receiptRef = useRef(null);
   const isMutatingRef = useRef(false);
 const [calendarWeekOffset, setCalendarWeekOffset] = useState(0);
-const [selectedCalendarDay, setSelectedCalendarDay] = useState(() => toIsoDateKey(new Date()));
+const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
   const [categories, setCategories] = useState(() => {
     const saved = localStorage.getItem('pevuno_categories');
     return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
