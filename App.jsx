@@ -116,6 +116,44 @@ const formatDateTR = (dateStr) => {
   }
   return dateStr;
 };
+const DEFAULT_BRANCHES = [
+  { id: 'koltuk', label: 'Koltuk Yıkama', icon: '🛋️', iconUrl: '' },
+  { id: 'pet', label: 'Pet Taşıma', icon: '🐾', iconUrl: '' },
+];
+
+const normalizePhoneKey = (phone = '') => {
+  const digits = String(phone).replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+};
+
+const getServiceBranchId = (srv, branches = DEFAULT_BRANCHES) => {
+  if (srv?.branchId) return srv.branchId;
+  const cat = String(srv?.category || '').toLowerCase();
+  if (cat.includes('pet') || cat.includes('taşıma') || cat.includes('transfer')) {
+    return branches.some((b) => b.id === 'pet') ? 'pet' : 'koltuk';
+  }
+  return 'koltuk';
+};
+
+function BranchIconBadge({ branch, className = 'w-5 h-5' }) {
+  const [imgFailed, setImgFailed] = React.useState(false);
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [branch?.iconUrl]);
+
+  if (branch?.iconUrl && !imgFailed) {
+    return (
+      <img
+        src={branch.iconUrl}
+        alt={branch.label || 'İş kolu'}
+        onError={() => setImgFailed(true)}
+        className={`${className} rounded-md object-cover shrink-0`}
+      />
+    );
+  }
+  return <span className="text-base leading-none shrink-0">{branch?.icon || '📦'}</span>;
+}
 const getAddressFields = (record) => {
   const line1 = (record?.addressLine1 ?? record?.address ?? '').trim();
   const line2 = (record?.addressLine2 ?? '').trim();
@@ -230,6 +268,20 @@ export default function App() {
   const isMutatingRef = useRef(false);
 const [calendarWeekOffset, setCalendarWeekOffset] = useState(0);
 const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
+  const [branches, setBranches] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pevuno_branches');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_BRANCHES;
+    } catch {
+      return DEFAULT_BRANCHES;
+    }
+  });
+  const [activeBranchId, setActiveBranchId] = useState('koltuk');
+  const [newBranchLabel, setNewBranchLabel] = useState('');
+  const [newBranchIcon, setNewBranchIcon] = useState('🌿');
+  const [newBranchIconUrl, setNewBranchIconUrl] = useState('');
+  const [showNewBranchForm, setShowNewBranchForm] = useState(false);
   const [categories, setCategories] = useState(() => {
     const saved = localStorage.getItem('pevuno_categories');
     return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
@@ -303,7 +355,7 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
         cloudRem,
         cloudApp,
         cloudOTW,
-        cloudComp
+        cloudComp, cloudBranches
       ] = await Promise.all([
         fetchSupabaseData('categories', null),
         fetchSupabaseData('services', null),
@@ -317,13 +369,14 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
         fetchSupabaseData('reminder_template', null),
         fetchSupabaseData('appointment_template', null),
         fetchSupabaseData('ontheway_template', null),
-        fetchSupabaseData('completion_template', null)
+        fetchSupabaseData('completion_template', null),
+        fetchSupabaseData('branches', null)
       ]);
 
       if (cloudCats && Array.isArray(cloudCats)) { setCategories(cloudCats); localStorage.setItem('pevuno_categories', JSON.stringify(cloudCats)); }
       if (cloudServices && Array.isArray(cloudServices)) { setServices(cloudServices); localStorage.setItem('pevuno_services', JSON.stringify(cloudServices)); }
       if (cloudBanner) { setPortalBannerUrl(cloudBanner); setTempBannerInput(cloudBanner); localStorage.setItem('pevuno_portal_banner', cloudBanner); }
-      
+      if (cloudBranches && Array.isArray(cloudBranches) && cloudBranches.length > 0) { setBranches(cloudBranches); localStorage.setItem('pevuno_branches', JSON.stringify(cloudBranches)); }
       if (cloudWorkers && Array.isArray(cloudWorkers)) { 
         setWorkers(prevWorkers => {
           const merged = [...cloudWorkers];
@@ -449,6 +502,7 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
   const updateCustomers = (newCust) => commitChange('customers', newCust, setCustomers, 'pevuno_customers');
   const updateNextCustId = (newVal) => commitChange('next_cust_id', newVal, setNextCustIdNum, 'pevuno_next_cust_id');
   const updateNextJobId = (newVal) => commitChange('next_job_id', newVal, setNextJobIdNum, 'pevuno_next_job_id');
+  const updateBranches = (newBranches) => commitChange('branches', newBranches, setBranches, 'pevuno_branches');
 
   const handleSaveTemplates = async (e, type) => {
     e.preventDefault();
@@ -673,10 +727,10 @@ const toIsoDateKey = (dateInput) => {
     }
     const duration = Number(newService.durationMinutes) || 30;
     if (editingServiceId) {
-      await updateServices(services.map(s => s.id === editingServiceId ? { ...s, category: targetCat, name: newService.name, price: Number(newService.price), unit: newService.unit, durationMinutes: duration } : s));
+      await updateServices(services.map(s => s.id === editingServiceId ? { ...s, category: targetCat, name: newService.name, price: Number(newService.price), unit: newService.unit, durationMinutes: duration, branchId: newService.branchId || activeBranchId || 'koltuk' } : s));
       setEditingServiceId(null);
     } else {
-      await updateServices([...services, { id: Date.now().toString(), category: targetCat || 'Genel Alanlar', name: newService.name, price: Number(newService.price), unit: newService.unit, durationMinutes: duration }]);
+      await updateServices([...services, { id: Date.now().toString(), category: targetCat || 'Genel Alanlar', name: newService.name, price: Number(newService.price), unit: newService.unit, durationMinutes: duration, branchId: newService.branchId || activeBranchId || 'koltuk' }]);
     }
     setNewService({ category: categories[0] || 'Genel Alanlar', name: '', price: '', unit: 'adet', durationMinutes: 30 });
     setShowCustomCategoryInput(false);
@@ -691,7 +745,7 @@ const toIsoDateKey = (dateInput) => {
     }
     isMutatingRef.current = true;
     try {
-      const matchedCust = customers.find(c => c.phone === newCustomerPhone);
+      const matchedCust = customers.find(c => normalizePhoneKey(c.phone) === normalizePhoneKey(newCustomerPhone));
       let customerId = matchedCust ? matchedCust.id : `CUST-${nextCustIdNum}`;
       const nextCustNumToSave = !matchedCust ? nextCustIdNum + 1 : nextCustIdNum;
       const assignedJobId = `JOB-${nextJobIdNum}`;
@@ -728,7 +782,8 @@ const toIsoDateKey = (dateInput) => {
         assignedWorkers: workerNames.length > 0 ? workerNames : ['Saha Ekibi'],
         workerHakedisDetails: selectedWorkerDetails,
         totalWorkerHakedis: totalWorkerHakedis,
-        completedByWorker: false
+        completedByWorker: false,
+        branchId: activeBranchId || 'koltuk',
       };
 
       const updatedJobsList = [newJobObj, ...jobs];
@@ -1214,7 +1269,9 @@ const category =
   };
 
   if (showPortalDirectly || activeTab === 'client-portal') {
-    const groupedServicesByBaseName = services.reduce((acc, srv) => {
+   const groupedServicesByBaseName = services
+      .filter((srv) => getServiceBranchId(srv, branches) === activeBranchId)
+      .reduce((acc, srv) => {
       const cat = srv.category || 'Genel Alanlar';
       if (!acc[cat]) acc[cat] = {};
       
@@ -1252,11 +1309,38 @@ const category =
     return (
       <div className="min-h-screen bg-slate-100 p-4 sm:p-8 font-sans">
         <div className="max-w-2xl mx-auto space-y-6 bg-white p-6 sm:p-8 rounded-3xl shadow-xl border">
-          {portalBannerUrl && (
+       {portalBannerUrl && activeBranchId === 'koltuk' && (
             <div className="w-full overflow-hidden rounded-2xl shadow-sm border border-slate-200">
               <img src={portalBannerUrl} alt="Pevuno Banner" className="w-full h-auto object-cover max-h-56" />
             </div>
           )}
+          <div className="space-y-2">
+            <div className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wide">
+              Hizmet Alanı Seçin
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {branches.map((br) => {
+                const isSelected = activeBranchId === br.id;
+                return (
+                  <button
+                    key={br.id}
+                    type="button"
+                    onClick={() => setActiveBranchId(br.id)}
+                    className={`p-3 rounded-2xl border text-left flex items-center gap-2.5 transition ${
+                      isSelected
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
+                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <BranchIconBadge branch={br} className="w-7 h-7" />
+                    <span className="text-xs sm:text-sm font-extrabold leading-tight">
+                      {br.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="text-center space-y-2 border-b pb-4">
             <h2 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h2>
             <p className="text-xs text-slate-500 font-medium">Hızlı Fiyat Hesaplama & Canlı Teklif Ekranı</p>
@@ -2265,6 +2349,97 @@ handleDeleteJob={handleDeleteJob}
           <div className="space-y-6 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
               <h2 className="text-xl font-bold text-slate-900">Hizmet, Kategori (Grup), Fiyat & Dakika Süre Yönetimi</h2>
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-slate-700 uppercase tracking-wide">
+                    İş Kolu Seçimi
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewBranchForm((prev) => !prev)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+                  >
+                    {showNewBranchForm ? 'Kapat' : '+ Yeni İş Kolu Ekle'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {branches.map((br) => {
+                    const isSelected = activeBranchId === br.id;
+                    return (
+                      <button
+                        key={br.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveBranchId(br.id);
+                          setNewService((prev) => ({ ...prev, branchId: br.id }));
+                        }}
+                        className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center gap-2 transition ${
+                          isSelected
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                            : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        <BranchIconBadge branch={br} className="w-5 h-5" />
+                        <span>{br.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {showNewBranchForm && (
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-200">
+                    <input
+                      type="text"
+                      placeholder="İş Kolu Adı (Örn: Halı Yıkama)"
+                      value={newBranchLabel}
+                      onChange={(e) => setNewBranchLabel(e.target.value)}
+                      className="border rounded-xl px-3 py-2 text-xs bg-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Emoji (Örn: 🧼)"
+                      value={newBranchIcon}
+                      onChange={(e) => setNewBranchIcon(e.target.value)}
+                      className="border rounded-xl px-3 py-2 text-xs bg-white"
+                    />
+                    <input
+                      type="url"
+                      placeholder="Görsel URL (Opsiyonel)"
+                      value={newBranchIconUrl}
+                      onChange={(e) => setNewBranchIconUrl(e.target.value)}
+                      className="border rounded-xl px-3 py-2 text-xs bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const label = newBranchLabel.trim();
+                        if (!label) return;
+                        const id = `${label.toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi, '-')}-${Date.now().toString().slice(-4)}`;
+                        const nextBranches = [
+                          ...branches,
+                          {
+                            id,
+                            label,
+                            icon: (newBranchIcon || '📦').trim(),
+                            iconUrl: newBranchIconUrl.trim(),
+                          },
+                        ];
+                        await updateBranches(nextBranches);
+                        setActiveBranchId(id);
+                        setNewService((prev) => ({ ...prev, branchId: id }));
+                        setNewBranchLabel('');
+                        setNewBranchIcon('🌿');
+                        setNewBranchIconUrl('');
+                        setShowNewBranchForm(false);
+                      }}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-xl text-xs"
+                    >
+                      Kaydet
+                    </button>
+                  </div>
+                )}
+              </div>
               
               <form onSubmit={handleAddOrUpdateService} className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="sm:col-span-2">
