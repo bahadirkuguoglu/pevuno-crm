@@ -1738,7 +1738,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>Aktife Taşı</span>
                           </button>
-                          <button type="button" onClick={() => handleDeleteJob()} className="text-slate-400 hover:text-rose-600 p-1"><Trash2 className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => handleDeleteJob(job.id)} className="text-slate-400 hover:text-rose-600 p-1"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
                       <div>
