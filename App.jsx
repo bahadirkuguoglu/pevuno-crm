@@ -1314,67 +1314,33 @@ const category =
         });
       }
     });
-
-    return (
+return (
       <div className="min-h-screen bg-slate-100 p-4 sm:p-8 font-sans">
         <div className="max-w-2xl mx-auto space-y-6 bg-white p-6 sm:p-8 rounded-3xl shadow-xl border">
-       {portalBannerUrl && activeBranchId === 'koltuk' && (
-            <div className="w-full overflow-hidden rounded-2xl shadow-sm border border-slate-200">
-              <img src={portalBannerUrl} alt="Pevuno Banner" className="w-full h-auto object-cover max-h-56" />
+          {portalTopBannerUrl && (
+            <div className="w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm mb-4">
+              <img
+                src={portalTopBannerUrl}
+                alt="Pevuno Banner"
+                className="w-full h-auto object-cover max-h-60"
+              />
             </div>
           )}
-          <div className="space-y-2">
-            <div className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wide">
-              Hizmet Alanı Seçin
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {branches.map((br) => {
-                const isSelected = activeBranchId === br.id;
-                return (
-                  <button
-                    key={br.id}
-                    type="button"
-                    onClick={() => setActiveBranchId(br.id)}
-                    className={`p-3 rounded-2xl border text-left flex items-center gap-2.5 transition ${
-                      isSelected
-                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
-                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    <BranchIconBadge branch={br} className="w-7 h-7" />
-                    <span className="text-xs sm:text-sm font-extrabold leading-tight">
-                      {br.label}
-                    </span>
-                  </button>
-                );
-              })}
+
+          <div className="text-center space-y-2.5 border-b pb-4 mb-4">
+            <h2 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h2>
+            <p className="text-xs text-slate-500 font-medium">Hızlı Fiyat Hesaplama &amp; Canlı Teklif Ekranı</p>
+            <div className="pt-1 flex justify-center">
+              <button
+                type="button"
+                onClick={() => { setShowPortalDirectly(false); setActiveTab(currentUser ? 'dashboard' : null); }}
+                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide shadow-sm flex items-center gap-2"
+              >
+                <span>🔒</span>
+                <span>Yönetici / Saha Giriş Ekranına Dön</span>
+              </button>
             </div>
           </div>
-          {portalTopBannerUrl && (
-  <div className="w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm mb-4">
-    <img
-      src={portalTopBannerUrl}
-      alt="Pevuno Banner"
-      className="w-full h-auto object-cover max-h-60"
-    />
-  </div>
-)}
-
-<div className="text-center space-y-2.5 border-b pb-4 mb-4">
-  <h2 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h2>
-  <p className="text-xs text-slate-500 font-medium">Hızlı Fiyat Hesaplama &amp; Canlı Teklif Ekranı</p>
-  <div className="pt-1 flex justify-center">
-    <button
-      type="button"
-      onClick={() => { setShowPortalDirectly(false); setActiveTab(currentUser ? 'dashboard' : null); }}
-      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide shadow-sm flex items-center gap-2"
-    >
-      <span>🔒</span>
-      <span>Yönetici / Saha Giriş Ekranına Dön</span>
-    </button>
-  </div>
-</div>
-
 <div className="space-y-2 mb-4">
   <div className="text-xs font-bold text-slate-700 uppercase tracking-wide">Hizmet Alanı Seçin</div>
   <div className="flex flex-wrap gap-2">
