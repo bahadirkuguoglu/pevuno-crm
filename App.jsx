@@ -282,6 +282,9 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
   const [newBranchIcon, setNewBranchIcon] = useState('🌿');
   const [newBranchIconUrl, setNewBranchIconUrl] = useState('');
   const [showNewBranchForm, setShowNewBranchForm] = useState(false);
+  const [branchBanners, setBranchBanners] = useState(() => { try { return JSON.parse(localStorage.getItem('pevuno_branch_banners') || '{}'); } catch { return {}; } });
+const [portalTopBannerUrl, setPortalTopBannerUrl] = useState(() => localStorage.getItem('pevuno_portal_top_banner') || '');
+const [portalBranchSelected, setPortalBranchSelected] = useState(false);
   const [categories, setCategories] = useState(() => {
     const saved = localStorage.getItem('pevuno_categories');
     return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
@@ -355,7 +358,9 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
         cloudRem,
         cloudApp,
         cloudOTW,
-        cloudComp, cloudBranches
+        cloudComp, cloudBranches,
+        cloudBranchBanners,
+cloudTopBanner,
       ] = await Promise.all([
         fetchSupabaseData('categories', null),
         fetchSupabaseData('services', null),
@@ -370,13 +375,17 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
         fetchSupabaseData('appointment_template', null),
         fetchSupabaseData('ontheway_template', null),
         fetchSupabaseData('completion_template', null),
-        fetchSupabaseData('branches', null)
+        fetchSupabaseData('branches', null),
+        fetchSupabaseData('branch_banners', null),
+      fetchSupabaseData('portal_top_banner', null),
       ]);
 
       if (cloudCats && Array.isArray(cloudCats)) { setCategories(cloudCats); localStorage.setItem('pevuno_categories', JSON.stringify(cloudCats)); }
       if (cloudServices && Array.isArray(cloudServices)) { setServices(cloudServices); localStorage.setItem('pevuno_services', JSON.stringify(cloudServices)); }
       if (cloudBanner) { setPortalBannerUrl(cloudBanner); setTempBannerInput(cloudBanner); localStorage.setItem('pevuno_portal_banner', cloudBanner); }
       if (cloudBranches && Array.isArray(cloudBranches) && cloudBranches.length > 0) { setBranches(cloudBranches); localStorage.setItem('pevuno_branches', JSON.stringify(cloudBranches)); }
+      if (cloudBranchBanners && typeof cloudBranchBanners === 'object') { setBranchBanners(cloudBranchBanners); localStorage.setItem('pevuno_branch_banners', JSON.stringify(cloudBranchBanners)); }
+      if (cloudTopBanner) { setPortalTopBannerUrl(cloudTopBanner); localStorage.setItem('pevuno_portal_top_banner', cloudTopBanner); }
       if (cloudWorkers && Array.isArray(cloudWorkers)) { 
         setWorkers(prevWorkers => {
           const merged = [...cloudWorkers];
@@ -1341,18 +1350,68 @@ const category =
               })}
             </div>
           </div>
-          <div className="text-center space-y-2 border-b pb-4">
-            <h2 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h2>
-            <p className="text-xs text-slate-500 font-medium">Hızlı Fiyat Hesaplama & Canlı Teklif Ekranı</p>
-            <button 
-              type="button"
-              onClick={() => { setShowPortalDirectly(false); setActiveTab(currentUser ? 'dashboard' : null); }} 
-              className="text-xs font-bold text-emerald-600 hover:underline pt-1 inline-block"
-            >
-              🔐 Yönetici / Saha Giriş Ekranına Dön
-            </button>
-          </div>
-          
+          {portalTopBannerUrl && (
+  <div className="w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm mb-4">
+    <img
+      src={portalTopBannerUrl}
+      alt="Pevuno Banner"
+      className="w-full h-auto object-cover max-h-60"
+    />
+  </div>
+)}
+
+<div className="text-center space-y-2.5 border-b pb-4 mb-4">
+  <h2 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h2>
+  <p className="text-xs text-slate-500 font-medium">Hızlı Fiyat Hesaplama &amp; Canlı Teklif Ekranı</p>
+  <div className="pt-1 flex justify-center">
+    <button
+      type="button"
+      onClick={() => { setShowPortalDirectly(false); setActiveTab(currentUser ? 'dashboard' : null); }}
+      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold tracking-wide shadow-sm flex items-center gap-2"
+    >
+      <span>🔒</span>
+      <span>Yönetici / Saha Giriş Ekranına Dön</span>
+    </button>
+  </div>
+</div>
+
+<div className="space-y-2 mb-4">
+  <div className="text-xs font-bold text-slate-700 uppercase tracking-wide">Hizmet Alanı Seçin</div>
+  <div className="flex flex-wrap gap-2">
+    {branches.map((br) => {
+      const isSelected = portalBranchSelected && activeBranchId === br.id;
+      return (
+        <button
+          key={br.id}
+          type="button"
+          onClick={() => {
+            setActiveBranchId(br.id);
+            setPortalBranchSelected(true);
+          }}
+          className={`px-4 py-2.5 rounded-xl text-sm font-bold border flex items-center gap-2 transition ${
+            isSelected
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+              : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-400'
+          }`}
+        >
+          <span>{br.icon || '✨'}</span>
+          <span>{br.label}</span>
+        </button>
+      );
+    })}
+  </div>
+</div>
+          {portalBranchSelected && (
+  <div className="space-y-4">
+    {(branchBanners[activeBranchId] || (activeBranchId === 'koltuk' && portalBannerUrl)) && (
+      <div className="w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+        <img
+          src={branchBanners[activeBranchId] || portalBannerUrl}
+          alt="Seçili İş Kolu Banner"
+          className="w-full h-auto object-cover max-h-56"
+        />
+      </div>
+    )}
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">TEMİZLİK ALANLARI VE ÜRÜN SEÇİMİ</h3>
             
@@ -1430,7 +1489,9 @@ const category =
               </div>
             ))}
           </div>
-
+</div>
+)}
+    
           {activeSelectedList.length > 0 && (
             <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
               <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
@@ -2560,6 +2621,60 @@ handleDeleteJob={handleDeleteJob}
                 <button type="submit" className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs shadow">Görsel URL Kaydet</button>
               </form>
             </div>
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3 mt-4">
+  <h3 className="text-sm font-bold text-slate-900">En Üst Ortak Portal Fotoğrafı (URL)</h3>
+  <div className="flex gap-2">
+    <input
+      type="text"
+      placeholder="https://... en üst banner URL"
+      value={portalTopBannerUrl}
+      onChange={(e) => {
+        setPortalTopBannerUrl(e.target.value);
+        localStorage.setItem('pevuno_portal_top_banner', e.target.value);
+      }}
+      className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
+    />
+    <button
+      type="button"
+      onClick={() => {
+        localStorage.setItem('pevuno_portal_top_banner', portalTopBannerUrl);
+        saveSupabaseData('portal_top_banner', portalTopBannerUrl);
+      }}
+      className="bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
+    >
+      Üst Fotoğrafı Kaydet
+    </button>
+  </div>
+
+  <div className="space-y-2 pt-3 border-t">
+    <label className="text-xs font-bold text-slate-700 block">
+      Seçili İş Kolu Afişi ({branches.find(b => b.id === activeBranchId)?.label || activeBranchId})
+    </label>
+    <div className="flex gap-2">
+      <input
+        type="text"
+        placeholder="https://... iş kolu banner URL"
+        value={branchBanners[activeBranchId] || ''}
+        onChange={(e) => {
+          const next = { ...branchBanners, [activeBranchId]: e.target.value };
+          setBranchBanners(next);
+          localStorage.setItem('pevuno_branch_banners', JSON.stringify(next));
+        }}
+        className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
+      />
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.setItem('pevuno_branch_banners', JSON.stringify(branchBanners));
+          saveSupabaseData('branch_banners', branchBanners);
+        }}
+        className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
+      >
+        İş Kolu Afişini Kaydet
+      </button>
+    </div>
+  </div>
+</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
                 <h3 className="text-sm font-bold text-slate-900">KVKK Onay Mesajı Şablonu</h3>
