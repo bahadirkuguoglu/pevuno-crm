@@ -812,7 +812,8 @@ const targetId = String(jobId);
   };
 const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
   isMutatingRef.current = true;
-  if (!job) return;
+  try {
+    if (!job) return;
   const currentItems = Array.isArray(job.items) ? [...job.items] : [];
   const target = currentItems[itemIndex];
   if (!target) return;
@@ -846,13 +847,34 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
       await saveSupabaseData('jobs', updatedJobsList);
     }
   }
+    } finally {
+    setTimeout(() => { isMutatingRef.current = false; }, 3000);
+  }
 };
   const handleAddJobItem = async (job, serviceObj) => {
+    isMutatingRef.current = true;
   if (!job || !serviceObj) return;
   const currentItems = Array.isArray(job.items) ? [...job.items] : [];
   const serviceName = serviceObj.name || serviceObj.serviceName || 'Hizmet';
-  const unitPrice = Number(serviceObj.price ?? serviceObj.unitPrice) || 0;
-  const durationMinutes = Number(serviceObj.durationMinutes ?? serviceObj.duration) || 0;
+    const matchedService = Array.isArray(services)
+  ? services.find(
+      (s) =>
+        (serviceObj.id && s.id === serviceObj.id) ||
+        String(s.name || '').trim().toLowerCase() === serviceName.trim().toLowerCase()
+    )
+  : null;
+  const unitPrice =
+  Number(serviceObj.price ?? serviceObj.unitPrice) ||
+  Number(matchedService?.price) ||
+  0;
+
+const durationMinutes =
+  Number(serviceObj.durationMinutes ?? serviceObj.duration) ||
+  Number(matchedService?.durationMinutes) ||
+  0;
+
+const category =
+  serviceObj.category || matchedService?.category || 'Genel Alanlar';
 
   const existingIdx = currentItems.findIndex(
     (it) => (it.serviceName || it.name) === serviceName
@@ -870,6 +892,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
           {
             serviceName,
             name: serviceName,
+            category,
             qty: 1,
             unitPrice,
             durationMinutes,
@@ -1336,7 +1359,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
             </div>
             <div className="text-right">
               <div className="text-xl font-black text-emerald-700">{calcSubTotal} TL</div>
-              <div className="text-xs font-bold text-purple-700">⏱️ ~${calcTotalDuration} dk</div>
+              <div className="text-xs font-bold text-purple-700">⏱️ ~{calcTotalDuration} dk</div>
             </div>
           </div>
 
@@ -1663,6 +1686,7 @@ const handleAdjustJobItemQty = async (job, itemIndex, delta) => {
                     handleAdjustJobItemQty={handleAdjustJobItemQty}
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
+                    services={services}
                   />
                 );
               })}
@@ -1701,6 +1725,7 @@ handleDeleteJob={handleDeleteJob}
                     handleAdjustJobItemQty={handleAdjustJobItemQty}
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
+                    services={services}
                   />
                 );
               })}
@@ -2453,7 +2478,7 @@ handleDeleteJob={handleDeleteJob}
   );
 }
 
-function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob}) {
+function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [] })
   const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -2597,26 +2622,33 @@ const yandexMapsUrl = mapLinks.yandex;
 })()}
         <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
   <select
-    defaultValue=""
-    onChange={(e) => {
-      const val = e.target.value;
-      if (!val) return;
-      const [serviceName, unitPrice, durationMinutes] = val.split('|');
-    handleAddJobItem(job, {
-  serviceName,
-  name: serviceName,
-  unitPrice: Number(unitPrice) || 0,
-  durationMinutes: Number(durationMinutes) || 0,
-});
-      e.target.value = '';
+  defaultValue=""
+  onChange={(e) => {
+    const selectedId = e.target.value;
+    if (!selectedId) return;
+    const srv = services.find((s) => String(s.id) === String(selectedId));
+    if (srv) {
+      handleAddJobItem(job, {
+        id: srv.id,
+        category: srv.category,
+        serviceName: srv.name,
+        name: srv.name,
+        price: srv.price,
+        unitPrice: srv.price,
+        durationMinutes: srv.durationMinutes,
+      });
+    }
+    e.target.value = '';
     }}
-    className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
-  >
-    <option value="">+ Hizmet/Ürün Ekle</option>
-    <option value="Berjer|0|20">Berjer</option>
-    <option value="Yatak|0|30">Yatak</option>
-    <option value="Koltuk Takımı|0|45">Koltuk Takımı</option>
-  </select>
+          className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
+        >
+  <option value="">+ Hizmet/Ürün Ekle</option>
+  {services.map((srv) => (
+    <option key={srv.id} value={srv.id}>
+      {srv.category ? `${srv.category} - ` : ''}{srv.name} ({srv.price} TL)
+    </option>
+  ))}
+</select>
 
   <button
   type="button"
