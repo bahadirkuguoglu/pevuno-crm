@@ -285,6 +285,154 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
   const [branchBanners, setBranchBanners] = useState(() => { try { return JSON.parse(localStorage.getItem('pevuno_branch_banners') || '{}'); } catch { return {}; } });
 const [portalTopBannerUrl, setPortalTopBannerUrl] = useState(() => localStorage.getItem('pevuno_portal_top_banner') || '');
 const [portalBranchSelected, setPortalBranchSelected] = useState(false);
+  // --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 1) ---
+const [crewCount, setCrewCount] = useState(1);
+const [manualBlockedDays, setManualBlockedDays] = useState(() => {
+  try { return JSON.parse(localStorage.getItem('pevuno_blocked_days') || '[]'); } catch { return []; }
+});
+const [manualBlockedSlots, setManualBlockedSlots] = useState(() => {
+  try { return JSON.parse(localStorage.getItem('pevuno_blocked_slots') || '[]'); } catch { return []; }
+});
+const [selectedSlotDate, setSelectedSlotDate] = useState('');
+const [selectedSlotTime, setSelectedSlotTime] = useState('');
+
+const [staffAvailabilityRequests, setStaffAvailabilityRequests] = useState(() => {
+  try { return JSON.parse(localStorage.getItem('pevuno_staff_avail_reqs') || '[]'); } catch { return []; }
+});
+const [staffReqDate, setStaffReqDate] = useState('');
+const [staffReqSlots, setStaffReqSlots] = useState([]);
+const [staffReqNote, setStaffReqNote] = useState('');
+
+// 1 kişi = senin girdiğin süre; ekip arttıkça minimum taban sürenin altına inmeyecek şekilde kısalır
+const getEffectiveDurationMinutes = (baseMinutes, teamSize = 1) => {
+  const safeBase = Math.max(30, Number(baseMinutes) || 30);
+  const count = Math.max(1, Number(teamSize) || 1);
+  if (count === 1) return safeBase;
+
+  const factors = { 2: 2 / 3, 3: 0.5, 4: 0.4 };
+  const factor = factors[count] ?? Math.max(0.28, 1 / (1 + (count - 1) * 0.65));
+
+  const floorMinutes = Math.min(safeBase, Math.max(30, Math.round(safeBase * 0.35)));
+  const scaled = Math.round(safeBase * factor);
+  const clamped = Math.max(floorMinutes, scaled);
+
+  return Math.ceil(clamped / 30) * 30;
+};
+
+// Pazartesi bazlı 14 gün
+const getNext14DaysMondayBased = (baseDate = new Date()) => {
+  const d = new Date(baseDate);
+  d.setHours(0, 0, 0, 0);
+  const day = d.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + diffToMonday);
+
+  return Array.from({ length: 14 }, (_, i) => {
+    const cur = new Date(monday);
+    cur.setDate(monday.getDate() + i);
+    const iso = cur.toISOString().slice(0, 10);
+    return {
+      iso,
+      label: cur.toLocaleDateString('tr-TR', { weekday: 'short', day: '2-digit', month: '2-digit' }),
+      isPast: cur < d,
+    };
+  });
+};
+
+// 08:30 - 20:30 arası 30 dakikalık slotlar
+const DAY_30MIN_SLOTS = (() => {
+  const list = [];
+  for (let m = 8 * 60 + 30; m < 20 * 60 + 30; m += 30) {
+    const hh = String(Math.floor(m / 60)).padStart(2, '0');
+    const mm = String(m % 60).padStart(2, '0');
+    list.push(`${hh}:${mm}`);
+  }
+  return list;
+})();
+
+const slotToMinutes = (t) => {
+  const [h, m] = String(t || '00:00').split(':').map(Number);
+  return h * 60 + m;
+};
+
+// Ekip talebi gönderme (Saha/Ekip tarafı)
+const submitStaffAvailabilityRequest = (e) => {
+  e?.preventDefault?.();
+  if (!staffReqDate) return;
+  const newReq = {
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    staffId: currentUser?.id || 'staff',
+    staffName: currentUser?.name || currentUser?.email || 'Ekip Üyesi',
+    dateIso: staffReqDate,
+    slots: staffReqSlots,
+    note: staffReqNote.trim(),
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  const next = [newReq, ...staffAvailabilityRequests];
+  setStaffAvailabilityRequests(next);
+  localStorage.setItem('pevuno_staff_avail_reqs', JSON.stringify(next));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('staff_availability_requests', next);
+  setStaffReqSlots([]);
+  setStaffReqNote('');
+};
+
+// Yönetici onay / red
+const updateStaffAvailabilityStatus = (reqId, status) => {
+  const next = staffAvailabilityRequests.map((r) => (r.id === reqId ? { ...r, status } : r));
+  setStaffAvailabilityRequests(next);
+  localStorage.setItem('pevuno_staff_avail_reqs', JSON.stringify(next));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('staff_availability_requests', next);
+};
+
+// Manuel gün / slot kilitleme
+const toggleManualDayBlock = (dateIso) => {
+  const exists = manualBlockedDays.includes(dateIso);
+  const next = exists ? manualBlockedDays.filter((d) => d !== dateIso) : [...manualBlockedDays, dateIso];
+  setManualBlockedDays(next);
+  localStorage.setItem('pevuno_blocked_days', JSON.stringify(next));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('blocked_days', next);
+};
+
+const toggleManualSlotBlock = (dateIso, slotTime) => {
+  const key = `${dateIso}|${slotTime}`;
+  const exists = manualBlockedSlots.includes(key);
+  const next = exists ? manualBlockedSlots.filter((k) => k !== key) : [...manualBlockedSlots, key];
+  setManualBlockedSlots(next);
+  localStorage.setItem('pevuno_blocked_slots', JSON.stringify(next));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('blocked_slots', next);
+};
+
+// Onaylı ekip taleplerinden o gün/saatte kaç kişi hazır görünüyor (müşteriye gösterilmez)
+const getApprovedStaffCountAt = (dateIso, slotTime) => {
+  const approved = staffAvailabilityRequests.filter((r) => {
+    if (r.status !== 'approved' || r.dateIso !== dateIso) return false;
+    if (!r.slots || r.slots.length === 0) return true;
+    return r.slots.includes(slotTime);
+  });
+  return approved.length;
+};
+
+// Mevcut işler + manuel kilitler + seçili sürenin arkasında boş slot kontrolü
+const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes, bookedRanges = []) => {
+  if (manualBlockedDays.includes(dateIso)) return false;
+
+  const neededSlots = Math.max(1, Math.ceil((Number(requiredMinutes) || 30) / 30));
+  const startIdx = DAY_30MIN_SLOTS.indexOf(slotTime);
+  if (startIdx === -1 || startIdx + neededSlots > DAY_30MIN_SLOTS.length) return false;
+
+  const candStart = slotToMinutes(slotTime);
+  const candEnd = candStart + neededSlots * 30;
+
+  for (let i = startIdx; i < startIdx + neededSlots; i++) {
+    if (manualBlockedSlots.includes(`${dateIso}|${DAY_30MIN_SLOTS[i]}`)) return false;
+  }
+
+  return !bookedRanges.some(
+    (r) => r.date === dateIso && candStart < r.endMin && candEnd > r.startMin
+  );
+};
   const [categories, setCategories] = useState(() => {
     const saved = localStorage.getItem('pevuno_categories');
     return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
@@ -1457,7 +1605,114 @@ return (
           </div>
 </div>
 )}
-    
+    {/* --- MÜŞTERİ PORTALI: 2 HAFTALIK 30 DK MÜSAİTLİK SEÇİCİ (ADIM 3) --- */}
+{(() => {
+  const baseDuration = typeof totalDurationMinutes === 'number' ? totalDurationMinutes : 0;
+  const effectiveDuration = baseDuration > 0
+    ? getEffectiveDurationMinutes(baseDuration, crewCount)
+    : 30;
+  const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
+
+  const bookedRanges = (Array.isArray(jobs) ? jobs : [])
+    .filter((j) => j && j.date && j.startTime)
+    .map((j) => {
+      const startMin = slotToMinutes(j.startTime);
+      const dur = Number(j.durationMinutes) || 60;
+      return { date: j.date, startMin, endMin: startMin + dur };
+    });
+
+  const days14 = getNext14DaysMondayBased();
+  const activeDayIso = selectedSlotDate || days14.find((d) => !d.isPast)?.iso || days14[0]?.iso;
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-black text-slate-900">Uygun Gün ve Saat Seçimi</h3>
+          <p className="text-xs text-slate-500">
+            {baseDuration > 0
+              ? `Seçili hizmetin tahmini süresi: ${effectiveDuration} dk (${neededSlotsCount} slot)`
+              : 'Ürün seçmeden de genel müsait saatleri inceleyebilirsiniz.'}
+          </p>
+        </div>
+        {selectedSlotDate && selectedSlotTime && (
+          <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+            {selectedSlotDate} · {selectedSlotTime}
+          </span>
+        )}
+      </div>
+
+      {/* Pazartesi bazlı 14 gün */}
+      <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
+        {days14.map((d) => {
+          const dayClosed = manualBlockedDays.includes(d.iso) || d.isPast;
+          const isCurrent = activeDayIso === d.iso;
+          return (
+            <button
+              key={d.iso}
+              type="button"
+              disabled={d.isPast}
+              onClick={() => {
+                setSelectedSlotDate(d.iso);
+                setSelectedSlotTime('');
+              }}
+              className={`rounded-xl border px-2 py-2 text-left text-xs transition ${
+                d.isPast
+                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                  : isCurrent
+                  ? 'bg-slate-900 text-white border-slate-900 font-bold'
+                  : dayClosed
+                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+              }`}
+            >
+              <div>{d.label}</div>
+              <div className="text-[10px] opacity-80">
+                {d.isPast ? 'Geçmiş' : dayClosed ? 'Program Dolu' : 'Müsait'}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 30 dakikalık slotlar */}
+      {activeDayIso && (
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
+          {DAY_30MIN_SLOTS.map((slot) => {
+            const fits = canFitSlotForCustomer(
+              activeDayIso,
+              slot,
+              baseDuration > 0 ? effectiveDuration : 30,
+              bookedRanges
+            );
+            const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
+
+            return (
+              <button
+                key={slot}
+                type="button"
+                disabled={!fits}
+                onClick={() => {
+                  setSelectedSlotDate(activeDayIso);
+                  setSelectedSlotTime(slot);
+                }}
+                className={`py-2 rounded-xl border text-xs font-bold transition ${
+                  !fits
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                    : isPicked
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+                }`}
+              >
+                {slot}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+})()}
           {activeSelectedList.length > 0 && (
             <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
               <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
@@ -2573,7 +2828,202 @@ handleDeleteJob={handleDeleteJob}
             </div>
           </div>
         )}
+{/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
+<div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+    <div>
+      <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
+      <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
+    </div>
 
+    {currentUser?.role === 'admin' && (
+      <div className="flex items-center gap-1.5">
+        <span className="text-xs font-bold text-slate-600 mr-1">Ekip:</span>
+        {[1, 2, 3, 4].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => setCrewCount(n)}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+              crewCount === n
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200'
+            }`}
+          >
+            {n} Kişi
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
+  <div className="space-y-2">
+    <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
+    <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+      {getNext14DaysMondayBased().map((day) => {
+        const isDayBlocked = manualBlockedDays.includes(day.iso);
+        const isSelected = selectedSlotDate === day.iso;
+        return (
+          <div
+            key={day.iso}
+            className={`rounded-xl border p-2 text-xs space-y-1.5 ${
+              isDayBlocked ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedSlotDate(day.iso)}
+              className={`w-full text-left font-bold ${isSelected ? 'text-emerald-700 underline' : 'text-slate-800'}`}
+            >
+              {day.label}
+            </button>
+            {currentUser?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => toggleManualDayBlock(day.iso)}
+                className={`w-full py-1 rounded-md text-[11px] font-bold ${
+                  isDayBlocked ? 'bg-rose-600 text-white' : 'bg-white border text-slate-700'
+                }`}
+              >
+                {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+
+  {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
+  {currentUser?.role === 'admin' && selectedSlotDate && (
+    <div className="space-y-2 border-t pt-3">
+      <div className="text-xs font-bold text-slate-700">
+        {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {DAY_30MIN_SLOTS.map((slot) => {
+          const isBlocked = manualBlockedSlots.includes(`${selectedSlotDate}|${slot}`);
+          const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
+          return (
+            <button
+              key={slot}
+              type="button"
+              onClick={() => toggleManualSlotBlock(selectedSlotDate, slot)}
+              className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                isBlocked
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+              }`}
+              title={approvedCount > 0 ? `Onaylı ekip: ${approvedCount}` : undefined}
+            >
+              {slot} {approvedCount > 0 ? `· ${approvedCount}p` : ''}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  )}
+
+  {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
+  <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
+    <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <input
+        type="date"
+        value={staffReqDate}
+        onChange={(e) => setStaffReqDate(e.target.value)}
+        className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
+        required
+      />
+      <input
+        type="text"
+        placeholder="Not (ör. Öğleden sonra müsaitim)"
+        value={staffReqNote}
+        onChange={(e) => setStaffReqNote(e.target.value)}
+        className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
+      />
+    </div>
+    <div className="flex flex-wrap gap-1">
+      {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
+        const active = staffReqSlots.includes(slot);
+        return (
+          <button
+            key={slot}
+            type="button"
+            onClick={() =>
+              setStaffReqSlots((prev) =>
+                prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
+              )
+            }
+            className={`px-2 py-1 rounded text-[11px] font-bold border ${
+              active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'
+            }`}
+          >
+            {slot}
+          </button>
+        );
+      })}
+    </div>
+    <button
+      type="submit"
+      className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+    >
+      Müsaitlik Talebi Gönder
+    </button>
+  </form>
+
+  {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
+  {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
+    <div className="space-y-2 border-t pt-3">
+      <div className="text-xs font-bold text-slate-800">Gelen Ekip Çalışma Talepleri</div>
+      <div className="space-y-2">
+        {staffAvailabilityRequests.map((req) => (
+          <div
+            key={req.id}
+            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border bg-slate-50 text-xs"
+          >
+            <div>
+              <span className="font-bold text-slate-900">{req.staffName}</span>
+              <span className="text-slate-600 ml-2">{req.dateIso}</span>
+              {req.slots?.length > 0 && (
+                <span className="text-slate-500 ml-2">({req.slots.join(', ')})</span>
+              )}
+              {req.note && <div className="text-[11px] text-slate-500 mt-0.5">{req.note}</div>}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                  req.status === 'approved'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : req.status === 'rejected'
+                    ? 'bg-rose-100 text-rose-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {req.status === 'approved' ? 'Onaylandı' : req.status === 'rejected' ? 'Reddedildi' : 'Bekliyor'}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateStaffAvailabilityStatus(req.id, 'approved')}
+                className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold"
+              >
+                Onayla
+              </button>
+              <button
+                type="button"
+                onClick={() => updateStaffAvailabilityStatus(req.id, 'rejected')}
+                className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold"
+              >
+                Reddet
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+</div>
         {activeTab === 'reminders' && currentUser.role === 'admin' && (
           <div className="space-y-8 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
