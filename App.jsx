@@ -2964,7 +2964,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
               key={slot}
               type="button"
               onClick={() => toggleManualSlotBlock(selectedSlotDate, slot)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+              className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
                 isBlocked
                   ? 'bg-rose-600 text-white border-rose-600'
                   : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
