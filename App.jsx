@@ -2887,12 +2887,10 @@ handleDeleteJob={handleDeleteJob}
           </div>
         )}
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
-        {activeTab === 'reminders' && (
-```[cite: 8]
+{activeTab === 'reminders' && (
 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
   <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
     <div>
-    )}
       <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
       <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
     </div>
