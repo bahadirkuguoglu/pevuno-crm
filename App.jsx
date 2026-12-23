@@ -3433,8 +3433,8 @@ function Rolling14DayCalendar({
 className={onSelectJob ? 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm cursor-pointer hover:bg-slate-50' : 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm'}
                 >
                   <div className="font-semibold text-slate-800">
-                    {job.time ? `${job.time} • ` : ''}
-                    {job.customerName || job.title || `#${job.id}`}
+                    {job.time ? job.time + ' • ' : ''}
+                    {job.customerName || job.title || '#' + job.id}
                   </div>
                   <span
                     className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
