@@ -2957,7 +2957,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
       </div>
       <div className="flex flex-wrap gap-1.5">
         {DAY_30MIN_SLOTS.map((slot) => {
-          const isBlocked = manualBlockedSlots.includes(`${selectedSlotDate}|${slot}`);
+          const isBlocked = manualBlockedSlots.includes(selectedSlotDate + '|' + slot);
           const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
           return (
             <button
