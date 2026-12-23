@@ -3400,11 +3400,7 @@ function Rolling14DayCalendar({
               {hasJobs ? (
                 <div className="mt-2">
                   <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                      isSelected
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                    }`}
+                    className={isSelected ? 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500 text-white' : 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200'}
                   >
                     {dayJobs.length} iş
                   </span>
