@@ -486,7 +486,7 @@ const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes, bookedRanges 
     if (manualBlockedSlots.includes(`${dateIso}|${DAY_30MIN_SLOTS[i]}`)) return false;
   }
 
-  return !.some(
+  return !bookedRanges.some(
     (r) => r.date === dateIso && candStart < r.endMin && candEnd > r.startMin
   );
 };
