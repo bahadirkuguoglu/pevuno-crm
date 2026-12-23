@@ -2663,7 +2663,7 @@ handleDeleteJob={handleDeleteJob}
                     <button type="button" onClick={() => { setEditingWorkerId(null); setNewWorkerUsername(''); setNewWorkerName(''); setNewWorkerPin(''); setNewWorkerPhone(''); }} className="bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold">İptal</button>
                   )}
                 </div>
-              </form>
+    </form>
               <div className="divide-y border rounded-xl overflow-hidden">
                 {workers.map((w) => (
                   <div key={w.id} className="p-4 flex items-center justify-between bg-white">
