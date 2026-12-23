@@ -286,7 +286,26 @@ const [selectedCalendarDay, setSelectedCalendarDay] = useState('');
 const [portalTopBannerUrl, setPortalTopBannerUrl] = useState(() => localStorage.getItem('pevuno_portal_top_banner') || '');
 const [portalBranchSelected, setPortalBranchSelected] = useState(false);
   // --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 1) ---
-const [crewCount, setCrewCount] = useState(1);
+const [branchCapacities, setBranchCapacities] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem('pevuno_branch_capacities') || '{}');
+  } catch {
+    return {};
+  }
+});
+
+const getBranchCapacity = (branchId) => {
+  const raw = Number(branchCapacities?.[branchId] ?? 1);
+  return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+};
+
+const setBranchCapacity = (branchId, count) => {
+  const safe = Math.max(1, Math.min(20, Number(count) || 1));
+  const next = { ...branchCapacities, [branchId]: safe };
+  setBranchCapacities(next);
+  localStorage.setItem('pevuno_branch_capacities', JSON.stringify(next));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('branch_capacities', next);
+};
 const [manualBlockedDays, setManualBlockedDays] = useState(() => {
   try { return JSON.parse(localStorage.getItem('pevuno_blocked_days') || '[]'); } catch { return []; }
 });
@@ -319,6 +338,44 @@ const getEffectiveDurationMinutes = (baseMinutes, teamSize = 1) => {
   return Math.ceil(clamped / 30) * 30;
 };
 
+  const canFitSlotForBranch = (
+  dateIso,
+  slotTime,
+  requiredMinutes,
+  branchId,
+  bookedRanges = []
+) => {
+  if (manualBlockedDays.includes(dateIso)) return false;
+
+  const neededSlots = Math.max(1, Math.ceil((Number(requiredMinutes) || 30) / 30));
+  const startIdx = DAY_30MIN_SLOTS.indexOf(slotTime);
+  if (startIdx === -1 || startIdx + neededSlots > DAY_30MIN_SLOTS.length) return false;
+
+  const candStart = slotToMinutes(slotTime);
+  const candEnd = candStart + neededSlots * 30;
+
+  for (let i = startIdx; i < startIdx + neededSlots; i++) {
+    if (manualBlockedSlots.includes(`${dateIso}|${DAY_30MIN_SLOTS[i]}`)) return false;
+  }
+
+  const capacity = getBranchCapacity(branchId);
+
+  for (let i = startIdx; i < startIdx + neededSlots; i++) {
+    const sliceStart = slotToMinutes(DAY_30MIN_SLOTS[i]);
+    const sliceEnd = sliceStart + 30;
+    const overlappingJobs = bookedRanges.filter(
+      (r) =>
+        r.date === dateIso &&
+        (r.branchId || 'koltuk') === (branchId || 'koltuk') &&
+        sliceStart < r.endMin &&
+        sliceEnd > r.startMin
+    ).length;
+
+    if (overlappingJobs >= capacity) return false;
+  }
+
+  return candEnd <= slotToMinutes('20:30');
+};
 // Pazartesi bazlı 14 gün
 const getNext14DaysMondayBased = (baseDate = new Date()) => {
   const d = new Date(baseDate);
@@ -415,7 +472,7 @@ const getApprovedStaffCountAt = (dateIso, slotTime) => {
 };
 
 // Mevcut işler + manuel kilitler + seçili sürenin arkasında boş slot kontrolü
-const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes, bookedRanges = []) => {
+const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes,  = []) => {
   if (manualBlockedDays.includes(dateIso)) return false;
 
   const neededSlots = Math.max(1, Math.ceil((Number(requiredMinutes) || 30) / 30));
@@ -429,7 +486,7 @@ const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes, bookedRanges 
     if (manualBlockedSlots.includes(`${dateIso}|${DAY_30MIN_SLOTS[i]}`)) return false;
   }
 
-  return !bookedRanges.some(
+  return !.some(
     (r) => r.date === dateIso && candStart < r.endMin && candEnd > r.startMin
   );
 };
@@ -1609,7 +1666,7 @@ return (
 {(() => {
   const baseDuration = typeof totalDurationMinutes === 'number' ? totalDurationMinutes : 0;
   const effectiveDuration = baseDuration > 0
-    ? getEffectiveDurationMinutes(baseDuration, crewCount)
+    ? getEffectiveDurationMinutes(baseDuration, 1)
     : 30;
   const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
 
@@ -1618,7 +1675,7 @@ return (
     .map((j) => {
       const startMin = slotToMinutes(j.startTime);
       const dur = Number(j.durationMinutes) || 60;
-      return { date: j.date, startMin, endMin: startMin + dur };
+      return { date: j.date, startMin, endMin: startMin + dur, branchId: j.branchId || j.branch || 'koltuk' };
     });
 
   const days14 = getNext14DaysMondayBased();
@@ -1679,12 +1736,13 @@ return (
       {activeDayIso && (
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
           {DAY_30MIN_SLOTS.map((slot) => {
-            const fits = canFitSlotForCustomer(
-              activeDayIso,
-              slot,
-              baseDuration > 0 ? effectiveDuration : 30,
-              bookedRanges
-            );
+           const fits = canFitSlotForBranch(
+  activeDayIso,
+  slot,
+  baseDuration > 0 ? effectiveDuration : 30,
+  activeBranchId || 'koltuk',
+  bookedRanges
+);
             const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
 
             return (
@@ -2829,32 +2887,32 @@ handleDeleteJob={handleDeleteJob}
           </div>
         )}
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
+        {activeTab === 'reminders' && (
+```[cite: 8]
 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
   <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
     <div>
+    )}
       <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
       <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
     </div>
 
-    {currentUser?.role === 'admin' && (
-      <div className="flex items-center gap-1.5">
-        <span className="text-xs font-bold text-slate-600 mr-1">Ekip:</span>
-        {[1, 2, 3, 4].map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => setCrewCount(n)}
-            className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
-              crewCount === n
-                ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200'
-            }`}
-          >
-            {n} Kişi
-          </button>
-        ))}
-      </div>
-    )}
+  {currentUser?.role === 'admin' && (
+  <div className="flex items-center gap-2 text-xs">
+    <span className="font-bold text-slate-600">
+      Branş Kapasitesi ({activeBranchId || 'koltuk'}):
+    </span>
+    <input
+      type="number"
+      min={1}
+      max={20}
+      value={getBranchCapacity(activeBranchId || 'koltuk')}
+      onChange={(e) => setBranchCapacity(activeBranchId || 'koltuk', e.target.value)}
+      className="w-16 border rounded-lg px-2 py-1 font-bold text-slate-900 bg-slate-50"
+    />
+    <span className="text-slate-500">ekip</span>
+  </div>
+)}
   </div>
 
   {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
@@ -2926,6 +2984,7 @@ handleDeleteJob={handleDeleteJob}
   )}
 
   {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
+  {currentUser?.role !== 'admin' && (
   <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
     <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2972,6 +3031,7 @@ handleDeleteJob={handleDeleteJob}
       Müsaitlik Talebi Gönder
     </button>
   </form>
+    )}
 
   {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
   {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
