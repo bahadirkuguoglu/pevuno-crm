@@ -3233,7 +3233,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                 <p className="text-slate-500">Ara Toplam: <span className="font-bold text-slate-800">{receiptBreakdown.subtotal} TL</span></p>
                 {receiptBreakdown.discountAmount > 0 && (
                   <p className="text-rose-600 font-semibold">
-                    Uygulanan İndirim{receiptBreakdown.discountLabel ? ` (${receiptBreakdown.discountLabel})` : ''}: <span className="font-bold">-{receiptBreakdown.discountAmount} TL</span>
+                   Uygulanan İndirim{receiptBreakdown.discountLabel ? ' (' + receiptBreakdown.discountLabel + ')' : ''}: <span className="font-bold">-{receiptBreakdown.discountAmount} TL</span>
                   </p>
                 )}
                 {selectedJobForReceipt.includeKdv && receiptBreakdown.kdvAmount > 0 && (
