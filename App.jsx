@@ -3412,8 +3412,7 @@ function Rolling14DayCalendar({
           );
         })}
       </div>
-
-      <div className="space-y-2 pt-1">
+<div className="space-y-2 pt-1">
         <div className="text-xs font-bold text-slate-700">
           Seçili Gün İşleri ({activeSelectedDay})
         </div>
@@ -3430,16 +3429,14 @@ function Rolling14DayCalendar({
                 <div
                   key={job.id || idx}
                   onClick={() => onSelectJob?.(job)}
-className={onSelectJob ? 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm cursor-pointer hover:bg-slate-50' : 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm'}
+                  className={onSelectJob ? 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm cursor-pointer hover:bg-slate-50' : 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm'}
                 >
                   <div className="font-semibold text-slate-800">
                     {job.time ? job.time + ' • ' : ''}
                     {job.customerName || job.title || '#' + job.id}
                   </div>
                   <span
-                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusBadgeClass(
-                      statusText
-                    )}`}
+                    className={'shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold border ' + getStatusBadgeClass(statusText)}
                   >
                     {statusText}
                   </span>
@@ -3478,9 +3475,9 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
   
   const totalCollectedSoFar = payRows.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
   const formattedDate = formatDateTR(job.date);
-const mapLinks = getMapLinks(job);
-const googleMapsUrl = mapLinks.google;
-const yandexMapsUrl = mapLinks.yandex;
+  const mapLinks = getMapLinks(job);
+  const googleMapsUrl = mapLinks.google;
+  const yandexMapsUrl = mapLinks.yandex;
   const fin = getJobFinancialBreakdown(job);
 
   const onSaveClick = async (isCompleted) => {
@@ -3501,10 +3498,10 @@ const yandexMapsUrl = mapLinks.yandex;
             #{job.id} | SIRA: #{index + 1}
           </span>
           {(job.orderNo || job.source === 'order' || job.isOrder) && (
-  <span className="ml-1.5 bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[11px] px-2 py-0.5 rounded-lg inline-block align-middle">
-    [Sipariş]{job.orderNo ? ` #${job.orderNo}` : ''}
-  </span>
-)}
+            <span className="ml-1.5 bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[11px] px-2 py-0.5 rounded-lg inline-block align-middle">
+              {'[Sipariş]' + (job.orderNo ? ' #' + job.orderNo : '')}
+            </span>
+          )}
           <h3 className="font-extrabold text-lg text-slate-900">{job.customerName}</h3>
           <p className="text-xs text-blue-600 font-bold">📞 {job.phone} <span className="text-slate-400 font-normal">(ID: {job.customerId})</span></p>
         </div>
@@ -3547,104 +3544,104 @@ const yandexMapsUrl = mapLinks.yandex;
       <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
         <span className="font-bold text-slate-700 block border-b pb-1 uppercase">İşlem Yapılacak Ürünler</span>
         {job.items?.map((item, iIdx) => (
-         <div key={iIdx} className="flex items-center justify-between text-slate-700 py-0.5 gap-2">
-  <span>• {item.serviceName}</span>
-  <div className="flex items-center gap-1.5">
-    <button
-      type="button"
-      onClick={() => handleAdjustJobItemQty(job, iIdx, -1)}
-      className="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[11px]"
-      title="Adedi azalt"
-    >
-      -
-    </button>
-    <span className="font-bold text-slate-900 min-w-[24px] text-center">x{item.qty}</span>
-    <button
-      type="button"
-      onClick={() => handleAdjustJobItemQty(job, iIdx, 1)}
-      className="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[11px]"
-      title="Adedi artır"
-    >
-      +
-    </button>
-    <span className="font-semibold ml-1">{item.qty * item.unitPrice} TL</span>
-  </div>
-</div>
+          <div key={iIdx} className="flex items-center justify-between text-slate-700 py-0.5 gap-2">
+            <span>• {item.serviceName}</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleAdjustJobItemQty(job, iIdx, -1)}
+                className="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[11px]"
+                title="Adedi azalt"
+              >
+                -
+              </button>
+              <span className="font-bold text-slate-900 min-w-[24px] text-center">x{item.qty}</span>
+              <button
+                type="button"
+                onClick={() => handleAdjustJobItemQty(job, iIdx, 1)}
+                className="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[11px]"
+                title="Adedi artır"
+              >
+                +
+              </button>
+              <span className="font-semibold ml-1">{item.qty * item.unitPrice} TL</span>
+            </div>
+          </div>
         ))}
         {(() => {
-  const liveTotals = calculateUpdatedJobTotals(job, job.items);
-  return (
-    <div className="flex flex-wrap gap-1.5 pt-1.5">
-      <a
-        href={buildOrderUpdateWhatsAppUrl(job, liveTotals)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
-      >
-        WhatsApp: Güncellendi
-      </a>
-      <a
-        href={buildOrderCancelWhatsAppUrl(job)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-bold"
-      >
-        WhatsApp: İptal Bildirimi
-      </a>
-    </div>
-  );
-})()}
+          const liveTotals = calculateUpdatedJobTotals(job, job.items);
+          return (
+            <div className="flex flex-wrap gap-1.5 pt-1.5">
+              <a
+                href={buildOrderUpdateWhatsAppUrl(job, liveTotals)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+              >
+                WhatsApp: Güncellendi
+              </a>
+              <a
+                href={buildOrderCancelWhatsAppUrl(job)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-bold"
+              >
+                WhatsApp: İptal Bildirimi
+              </a>
+            </div>
+          );
+        })()}
         <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-  <select
-  defaultValue=""
-  onChange={(e) => {
-    const selectedId = e.target.value;
-    if (!selectedId) return;
-    const srv = services.find((s) => String(s.id) === String(selectedId));
-    if (srv) {
-      handleAddJobItem(job, {
-        id: srv.id,
-        category: srv.category,
-        serviceName: srv.name,
-        name: srv.name,
-        price: srv.price,
-        unitPrice: srv.price,
-        durationMinutes: srv.durationMinutes,
-      });
-    }
-    e.target.value = '';
-    }}
-          className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
-        >
-  <option value="">+ Hizmet/Ürün Ekle</option>
-  {services.map((srv) => (
-    <option key={srv.id} value={srv.id}>
-      {srv.category ? `${srv.category} - ` : ''}{srv.name} ({srv.price} TL)
-    </option>
-  ))}
-</select>
+          <select
+            defaultValue=""
+            onChange={(e) => {
+              const selectedId = e.target.value;
+              if (!selectedId) return;
+              const srv = services.find((s) => String(s.id) === String(selectedId));
+              if (srv) {
+                handleAddJobItem(job, {
+                  id: srv.id,
+                  category: srv.category,
+                  serviceName: srv.name,
+                  name: srv.name,
+                  price: srv.price,
+                  unitPrice: srv.price,
+                  durationMinutes: srv.durationMinutes,
+                });
+              }
+              e.target.value = '';
+            }}
+            className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
+          >
+            <option value="">+ Hizmet/Ürün Ekle</option>
+            {services.map((srv) => (
+              <option key={srv.id} value={srv.id}>
+                {(srv.category ? srv.category + ' - ' : '') + srv.name + ' (' + srv.price + ' TL)'}
+              </option>
+            ))}
+          </select>
 
-  <button
-  type="button"
-  onClick={() => {
-    const targetId = job?.id ?? job?.jobId;
-    if (!targetId) {
-      alert('Bu kartta iş ID bulunamadı, silme yapılamıyor.');
-      return;
-    }
-    handleDeleteJob(targetId);
-  }}
-  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[11px] font-bold"
->
-  İşi Sil
-</button>
-</div>
+          <button
+            type="button"
+            onClick={() => {
+              const targetId = job?.id ?? job?.jobId;
+              if (!targetId) {
+                alert('Bu kartta iş ID bulunamadı, silme yapılamıyor.');
+                return;
+              }
+              handleDeleteJob(targetId);
+            }}
+            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[11px] font-bold"
+          >
+            İşi Sil
+          </button>
+        </div>
         <div className="pt-1.5 mt-1 border-t border-slate-200 space-y-0.5 text-right">
           {fin.discountAmount > 0 && (
             <>
               <div className="text-slate-500">Ara Toplam: <span className="font-bold text-slate-700">{fin.subtotal} TL</span></div>
               <div className="text-rose-600 font-bold">
-                Uygulanan İndirim{fin.discountLabel ? ` (${fin.discountLabel})` : ''}: -{fin.discountAmount} TL
+                {'Uygulanan İndirim' + (fin.discountLabel ? ' (' + fin.discountLabel + ')' : '') + ': -' + fin.discountAmount + ' TL'}
               </div>
             </>
           )}
@@ -3679,7 +3676,7 @@ const yandexMapsUrl = mapLinks.yandex;
                   className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1 shadow"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{wName}'a WP At</span>
+                  <span>{wName + "'a WP At"}</span>
                 </button>
               ))}
             </div>
@@ -3726,7 +3723,7 @@ const yandexMapsUrl = mapLinks.yandex;
           <div className="flex justify-between pt-1 font-semibold text-slate-600">
             <span>Girilen: {totalCollectedSoFar} TL</span>
             <span className={totalCollectedSoFar >= job.totalAmount ? 'text-emerald-600 font-bold' : 'text-amber-600'}>
-              {totalCollectedSoFar >= job.totalAmount ? '✅ Tamamı Alındı' : `Eksik: ${job.totalAmount - totalCollectedSoFar} TL`}
+              {totalCollectedSoFar >= job.totalAmount ? '✅ Tamamı Alındı' : 'Eksik: ' + (job.totalAmount - totalCollectedSoFar) + ' TL'}
             </span>
           </div>
           <button 
