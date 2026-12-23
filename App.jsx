@@ -2930,7 +2930,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
             <button
               type="button"
               onClick={() => setSelectedSlotDate(day.iso)}
-              className={`w-full text-left font-bold ${isSelected ? 'text-emerald-700 underline' : 'text-slate-800'}`}
+              className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
             >
               {day.label}
             </button>
@@ -2938,9 +2938,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
               <button
                 type="button"
                 onClick={() => toggleManualDayBlock(day.iso)}
-                className={`w-full py-1 rounded-md text-[11px] font-bold ${
-                  isDayBlocked ? 'bg-rose-600 text-white' : 'bg-white border text-slate-700'
-                }`}
+                className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
               >
                 {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
               </button>
