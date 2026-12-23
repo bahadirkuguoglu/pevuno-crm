@@ -472,7 +472,7 @@ const getApprovedStaffCountAt = (dateIso, slotTime) => {
 };
 
 // Mevcut işler + manuel kilitler + seçili sürenin arkasında boş slot kontrolü
-const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes,  = []) => {
+const canFitSlotForCustomer = (dateIso, slotTime, requiredMinutes, bookedRanges = []) => {
   if (manualBlockedDays.includes(dateIso)) return false;
 
   const neededSlots = Math.max(1, Math.ceil((Number(requiredMinutes) || 30) / 30));
