@@ -3430,9 +3430,7 @@ function Rolling14DayCalendar({
                 <div
                   key={job.id || idx}
                   onClick={() => onSelectJob?.(job)}
-                  className={`flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm ${
-                    onSelectJob ? 'cursor-pointer hover:bg-slate-50' : ''
-                  }`}
+className={onSelectJob ? 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm cursor-pointer hover:bg-slate-50' : 'flex items-center justify-between gap-3 border border-slate-200 rounded-xl px-4 py-3 text-sm'}
                 >
                   <div className="font-semibold text-slate-800">
                     {job.time ? `${job.time} • ` : ''}
