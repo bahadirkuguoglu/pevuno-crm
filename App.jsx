@@ -3390,13 +3390,7 @@ function Rolling14DayCalendar({
               key={day.key}
               type="button"
               onClick={() => onSelectDay?.(day.key)}
-              className={`text-left p-3 rounded-xl border transition min-h-[72px] flex flex-col justify-between ${
-                isSelected
-                  ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
-                  : day.isToday
-                  ? 'bg-sky-50/60 border-sky-300 text-slate-900 hover:bg-sky-50'
-                  : 'bg-white border-slate-200 text-slate-900 hover:bg-slate-50'
-              }`}
+              className={isSelected ? 'text-left p-3 rounded-xl border transition min-h-[72px] flex flex-col justify-between bg-slate-900 border-slate-900 text-white shadow-sm' : day.isToday ? 'text-left p-3 rounded-xl border transition min-h-[72px] flex flex-col justify-between bg-sky-50/60 border-sky-300 text-slate-900 hover:bg-sky-50' : 'text-left p-3 rounded-xl border transition min-h-[72px] flex flex-col justify-between bg-white border-slate-200 text-slate-900 hover:bg-slate-50'}
             >
               <div className="flex items-center justify-between text-xs font-semibold">
                 <span className={isSelected ? 'text-slate-200' : 'text-slate-600'}>{day.label}</span>
