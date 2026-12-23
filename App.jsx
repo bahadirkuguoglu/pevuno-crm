@@ -2925,9 +2925,7 @@ handleDeleteJob={handleDeleteJob}
         return (
           <div
             key={day.iso}
-            className={`rounded-xl border p-2 text-xs space-y-1.5 ${
-              isDayBlocked ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'
-            }`}
+className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
           >
             <button
               type="button"
