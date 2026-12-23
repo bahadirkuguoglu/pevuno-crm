@@ -3215,7 +3215,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                 <p><strong>Telefon:</strong> {selectedJobForReceipt.phone}</p>
                 <p><strong>Adres:</strong> {selectedJobForReceipt.address}</p>
                 <p><strong>Tarih / Saat:</strong> {formatDateTR(selectedJobForReceipt.date)} - {selectedJobForReceipt.time}</p>
-                <p><strong>Ödeme Detayı:</strong> {selectedJobForReceipt.paymentDetails?.map(p => `${p.amount} TL (${p.method})`).join(', ') || 'Belirtilmedi'}</p>
+                <p><strong>Ödeme Detayı:</strong> {selectedJobForReceipt.paymentDetails?.map(p => p.amount + ' TL (' + p.method + ')').join(', ') || 'Belirtilmedi'}</p>
               </div>
               <div className="border rounded-xl overflow-hidden text-xs">
                 <table className="w-full text-left divide-y">
