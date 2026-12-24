@@ -2144,25 +2144,6 @@ return (
             </button>
           );
         })}
-        <div className="grid grid-cols-2 gap-2 pt-2">
-  <input
-    type="number"
-    min="1"
-    max="20"
-    placeholder="Ekip sayısı"
-    onChange={(e) => setDraftJob((p) => ({ ...(p || {}), crewCount: Math.max(1, Number(e.target.value) || 1) }))}
-    className="rounded border px-2 py-1 text-xs"
-  />
-  <input
-    type="number"
-    min="0"
-    max="100"
-    step="0.5"
-    placeholder="Hakediş %"
-    onChange={(e) => setDraftJob((p) => ({ ...(p || {}), hakedisRate: Math.max(0, Number(e.target.value) || 0) }))}
-    className="rounded border px-2 py-1 text-xs"
-  />
-</div>
       </div>
 
       {/* 30 dakikalık slotlar */}
