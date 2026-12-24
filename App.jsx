@@ -450,17 +450,7 @@ const pickAvailableWorkersForJob = ({
   const limit = Math.max(1, Number(capacity) || 1);
   return free.slice(0, limit).map((w) => w.name);
 };
-```[cite: 6, 7]
 
-### 2. Bu ekrandaki 2 satırı değiştir
-* **398. satır:**
-  * Eski: `if (manualBlockedDays.includes(dateIso)) return false;`
-  * Yeni: `if (isDayBlockedForBranch(dateIso, branchId, manualBlockedDays)) return false;`[cite: 6, 7]
-* **408. satır:**
-  * Eski: `if (manualBlockedSlots.includes(`${dateIso}\vert{}${DAY_30MIN_SLOTS[i]}`)) return false;`
-  * Yeni: `if (isSlotBlockedForBranch(dateIso, DAY_30MIN_SLOTS[i], branchId, manualBlockedSlots)) return false;`[cite: 6, 7]
-
-Not: `pickAvailableWorkersForJob` içinde `slotToMinutes` ve `isCompletedStatus` çağrılıyor; senin dosyada `isCompletedStatus` component içinde tanımlıysa, bu yardımcıyı `App()`'un içine (veya `isCompletedStatus`'un altına) koyman daha güvenli olur[cite: 6]. Yaptıktan sonra **Adım 3**'e geçebiliriz[cite: 6].
   const canFitSlotForBranch = (
   dateIso,
   slotTime,
@@ -468,7 +458,7 @@ Not: `pickAvailableWorkersForJob` içinde `slotToMinutes` ve `isCompletedStatus`
   branchId,
   bookedRanges = []
 ) => {
-  if (manualBlockedDays.includes(dateIso)) return false;
+  if (isDayBlockedForBranch(dateIso, branchId, manualBlockedDays)) return false;
 
   const neededSlots = Math.max(1, Math.ceil((Number(requiredMinutes) || 30) / 30));
   const startIdx = DAY_30MIN_SLOTS.indexOf(slotTime);
