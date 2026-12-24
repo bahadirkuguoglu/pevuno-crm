@@ -3060,7 +3060,26 @@ handleDeleteJob={handleDeleteJob}
                     );
                   })}
                 </div>
-
+{branches.length > 1 && activeBranchId !== 'koltuk' && activeBranchId !== 'pet' && (
+  <div className="flex justify-end pt-2">
+    <button
+      type="button"
+      onClick={async () => {
+        const target = branches.find((b) => b.id === activeBranchId);
+        if (!target) return;
+        if (!confirm(`"${target.label}" iş kolunu silmek istiyor musun?`)) return;
+        const nextBranches = branches.filter((b) => b.id !== target.id);
+        await updateBranches(nextBranches);
+        const fallbackId = nextBranches[0]?.id || 'koltuk';
+        setActiveBranchId(fallbackId);
+        setNewService((prev) => ({ ...prev, branchId: fallbackId }));
+      }}
+      className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+    >
+      Seçili İş Kolunu Sil
+    </button>
+  </div>
+)}
                 {showNewBranchForm && (
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-3 border-t border-slate-200">
                     <input
