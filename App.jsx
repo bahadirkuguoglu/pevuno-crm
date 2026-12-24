@@ -261,7 +261,7 @@ const buildOrderCancelWhatsAppUrl = (job) => {
   const text = [
     `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
     `#${job?.id} numaralı randevunuzun iptal edildiğini bilgilerinize sunarız.`,
-    'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı oluruz.',
+    'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı olabiliriz. PEVUNO SOLUTION',
   ].join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 };
