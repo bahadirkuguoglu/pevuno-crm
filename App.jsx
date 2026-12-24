@@ -339,6 +339,8 @@ const [quoteCustomerName, setQuoteCustomerName] = useState('');
 const [quoteServiceId, setQuoteServiceId] = useState('');
 const [quoteDiscountType, setQuoteDiscountType] = useState('percent');
 const [quoteDiscountValue, setQuoteDiscountValue] = useState('');
+  const [quoteItems, setQuoteItems] = useState([]);
+const [quoteQty, setQuoteQty] = useState(1);
   const [companyExpenses, setCompanyExpenses] = useState(() => {
   try {
     return JSON.parse(localStorage.getItem('pevuno_company_expenses') || '[]');
@@ -981,13 +983,44 @@ const toIsoDateKey = (dateInput) => {
     customers.map((c) => (c.id === custId ? { ...c, reminderSnoozedUntil: nextDate, reminderSent: false } : c))
   );
 };
+  const handleAddQuoteItem = () => {
+  const srv = (services || []).find((s) => String(s.id) === String(quoteServiceId));
+  if (!srv) return;
+  const qtyToAdd = Math.max(1, Number(quoteQty) || 1);
+  setQuoteItems((prev) => {
+    const idx = prev.findIndex((item) => String(item.id) === String(srv.id));
+    if (idx >= 0) {
+      return prev.map((item, i) =>
+        i === idx ? { ...item, qty: item.qty + qtyToAdd } : item
+      );
+    }
+    return [
+      ...prev,
+      { id: srv.id, name: srv.name, price: Number(srv.price) || 0, qty: qtyToAdd },
+    ];
+  });
+  setQuoteServiceId('');
+  setQuoteQty(1);
+};
+
+const handleUpdateQuoteItemQty = (id, delta) => {
+  setQuoteItems((prev) =>
+    prev
+      .map((item) => (String(item.id) === String(id) ? { ...item, qty: item.qty + delta } : item))
+      .filter((item) => item.qty > 0)
+  );
+};
 const handleConvertQuoteToJob = async (quote) => {
   if (!quote) return;
   const cleanPhone = String(quote.phone || '').replace(/\D/g, '');
   const payload = {
     customer_name: quote.customerName || 'Teklif Müşterisi',
     phone: cleanPhone,
-    service_name: quote.serviceName || 'Hizmet',
+    service_name:
+  quote.serviceName ||
+  (Array.isArray(quote.items) && quote.items.length > 0
+    ? quote.items.map((i) => `${i.name} x${i.qty}`).join(', ')
+    : 'Hizmet'),
     price: Number(quote.finalPrice) || 0,
     status: 'Beklemede',
     source: 'Hızlı Teklif',
@@ -3226,19 +3259,71 @@ handleDeleteJob={handleDeleteJob}
       placeholder="Müşteri Adı (isteğe bağlı)"
       className="border rounded-xl px-3 py-2 text-xs"
     />
-    <select
-      value={quoteServiceId}
-      onChange={(e) => setQuoteServiceId(e.target.value)}
-      className="border rounded-xl px-3 py-2 text-xs bg-white"
-    >
-      <option value="">Hizmet / Ürün Seç</option>
-      {(services || []).map((s) => (
-        <option key={s.id} value={s.id}>
-          {s.name} ({s.price} TL)
-        </option>
-      ))}
-    </select>
+<div className="sm:col-span-2 grid grid-cols-6 gap-2">
+  <select
+    value={quoteServiceId}
+    onChange={(e) => setQuoteServiceId(e.target.value)}
+    className="col-span-3 border rounded-xl px-3 py-2 text-xs bg-white"
+  >
+    <option value="">Hizmet / Ürün Seç</option>
+    {(services || []).map((s) => (
+      <option key={s.id} value={s.id}>
+        {s.name} ({s.price} TL)
+      </option>
+    ))}
+  </select>
+  <input
+    type="number"
+    min="1"
+    value={quoteQty}
+    onChange={(e) => setQuoteQty(e.target.value)}
+    className="col-span-1 border rounded-xl px-2 py-2 text-xs bg-white text-center"
+    placeholder="Adet"
+  />
+  <button
+    type="button"
+    onClick={handleAddQuoteItem}
+    className="col-span-2 bg-slate-900 hover:bg-slate-800 text-white font-bold px-3 py-2 rounded-xl text-xs"
+  >
+    + Ekle
+  </button>
+</div>
   </div>
+          {quoteItems.length > 0 && (
+  <div className="bg-slate-50 border rounded-xl p-3 space-y-2 text-xs">
+    {quoteItems.map((item) => (
+      <div key={item.id} className="flex items-center justify-between gap-2">
+        <span className="font-medium text-slate-800">
+          {item.name} — <strong className="text-emerald-700">{item.price * item.qty} TL</strong>
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleUpdateQuoteItemQty(item.id, -1)}
+            className="px-2 py-0.5 rounded bg-slate-200 font-bold"
+          >
+            -
+          </button>
+          <span className="font-bold min-w-[24px] text-center">x{item.qty}</span>
+          <button
+            type="button"
+            onClick={() => handleUpdateQuoteItemQty(item.id, 1)}
+            className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuoteItems((prev) => prev.filter((x) => x.id !== item.id))}
+            className="text-rose-600 font-bold ml-1"
+          >
+            Sil
+          </button>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
     <select
       value={quoteDiscountType}
@@ -3259,25 +3344,41 @@ handleDeleteJob={handleDeleteJob}
     <button
       type="button"
       onClick={() => {
-        const cleanPhone = String(quotePhone || '').replace(/\D/g, '');
-        const srv = (services || []).find((s) => String(s.id) === String(quoteServiceId));
-        if (!cleanPhone || !srv) {
-          alert('Telefon numarası ve hizmet seçmelisin.');
-          return;
-        }
-        const basePrice = Number(srv.price) || 0;
+      const cleanPhone = String(quotePhone || '').replace(/\D/g, '');
+const srv = (services || []).find((s) => String(s.id) === String(quoteServiceId));
+const activeItems =
+  Array.isArray(quoteItems) && quoteItems.length > 0
+    ? quoteItems
+    : srv
+      ? [{ id: srv.id, name: srv.name, price: Number(srv.price) || 0, qty: 1 }]
+      : [];
+
+if (!cleanPhone || activeItems.length === 0) {
+  alert('Telefon numarası ve en az 1 hizmet seçmelisin.');
+  return;
+}
+
+const basePrice = activeItems.reduce(
+  (sum, it) => sum + (Number(it.price) || 0) * (Number(it.qty) || 1),
+  0
+);
         const discVal = Math.max(0, Number(quoteDiscountValue) || 0);
         const discountAmount =
           quoteDiscountType === 'percent'
             ? Number((basePrice * (Math.min(90, discVal) / 100)).toFixed(2))
             : Math.min(basePrice, discVal);
         const finalPrice = Math.max(0, Number((basePrice - discountAmount).toFixed(2)));
+const quoteItemsSummary =
+          Array.isArray(quoteItems) && quoteItems.length > 0
+            ? quoteItems.map((it) => `${it.name} x${it.qty}`).join(', ')
+            : (typeof srv !== 'undefined' && srv?.name) || 'Hizmet';
 
         const newQuote = {
           id: Date.now().toString(),
           phone: cleanPhone,
           customerName: quoteCustomerName.trim() || 'Müşteri',
-          serviceName: srv.name,
+          items: Array.isArray(quoteItems) ? quoteItems : [],
+          serviceName: quoteItemsSummary,
           basePrice,
           discountAmount,
           finalPrice,
@@ -3289,17 +3390,33 @@ handleDeleteJob={handleDeleteJob}
         localStorage.setItem('pevuno_quick_quotes', JSON.stringify(nextQuotes));
         if (typeof saveSupabaseData === 'function') saveSupabaseData('quick_quotes', nextQuotes);
 
-        const waPhone = cleanPhone.startsWith('90') ? cleanPhone : `90${cleanPhone.replace(/^0/, '')}`;
+        const waPhone =
+          typeof formatWhatsAppPhone === 'function'
+            ? formatWhatsAppPhone(cleanPhone)
+            : cleanPhone.startsWith('90')
+              ? cleanPhone
+              : `90${cleanPhone.replace(/^0/, '')}`;
+
+        const itemLines =
+          Array.isArray(quoteItems) && quoteItems.length > 0
+            ? quoteItems.map(
+                (it) =>
+                  `• ${it.name} x${it.qty} (${(Number(it.price) || 0) * (Number(it.qty) || 1)} TL)`
+              )
+            : [`• ${newQuote.serviceName}`];
+
         const lines = [
           `Merhaba ${newQuote.customerName}, Pevuno Solution teklifi:`,
-          `Hizmet: ${newQuote.serviceName}`,
+          'Hizmetler:',
+          ...itemLines,
           `Liste Fiyatı: ${basePrice} TL`,
           discountAmount > 0 ? `İndirim: -${discountAmount} TL` : null,
           `Net Teklif: ${finalPrice} TL`,
         ].filter(Boolean);
         window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
-
         setQuoteDiscountValue('');
+        setQuoteItems([]);
+        setQuoteQty(1);
       }}
       className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs"
     >
