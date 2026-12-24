@@ -315,6 +315,18 @@ const setBranchCapacity = (branchId, count) => {
 });
 const [promoCodeInput, setPromoCodeInput] = useState('');
 const [appliedPromoCode, setAppliedPromoCode] = useState(null);
+  const [quickQuotes, setQuickQuotes] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem('pevuno_quick_quotes') || '[]');
+  } catch {
+    return [];
+  }
+});
+const [quotePhone, setQuotePhone] = useState('');
+const [quoteCustomerName, setQuoteCustomerName] = useState('');
+const [quoteServiceId, setQuoteServiceId] = useState('');
+const [quoteDiscountType, setQuoteDiscountType] = useState('percent');
+const [quoteDiscountValue, setQuoteDiscountValue] = useState('');
 const [manualBlockedDays, setManualBlockedDays] = useState(() => {
   try { return JSON.parse(localStorage.getItem('pevuno_blocked_days') || '[]'); } catch { return []; }
 });
@@ -942,7 +954,25 @@ const toIsoDateKey = (dateInput) => {
     customers.map((c) => (c.id === custId ? { ...c, reminderSnoozedUntil: nextDate, reminderSent: false } : c))
   );
 };
-
+const handleConvertQuoteToJob = async (quote) => {
+  if (!quote) return;
+  const cleanPhone = String(quote.phone || '').replace(/\D/g, '');
+  const payload = {
+    customer_name: quote.customerName || 'Teklif Müşterisi',
+    phone: cleanPhone,
+    service_name: quote.serviceName || 'Hizmet',
+    price: Number(quote.finalPrice) || 0,
+    status: 'Beklemede',
+    source: 'Hızlı Teklif',
+  };
+  if (typeof handleCreateJob === 'function') {
+    await handleCreateJob(null, payload);
+  }
+  const nextQuotes = quickQuotes.filter((q) => q.id !== quote.id);
+  setQuickQuotes(nextQuotes);
+  localStorage.setItem('pevuno_quick_quotes', JSON.stringify(nextQuotes));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('quick_quotes', nextQuotes);
+};
   const handleAddOrUpdateService = async (e) => {
     e.preventDefault();
     if (!newService.name || !newService.price) return;
@@ -2972,7 +3002,141 @@ handleDeleteJob={handleDeleteJob}
     ))}
   </div>
 </div>
-              
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3 mb-4">
+  <div className="text-sm font-bold text-slate-900">Hızlı Teklif Hazırlama</div>
+  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+    <input
+      type="text"
+      value={quotePhone}
+      onChange={(e) => setQuotePhone(e.target.value)}
+      placeholder="Telefon (örn: 0532...)"
+      className="border rounded-xl px-3 py-2 text-xs"
+    />
+    <input
+      type="text"
+      value={quoteCustomerName}
+      onChange={(e) => setQuoteCustomerName(e.target.value)}
+      placeholder="Müşteri Adı (isteğe bağlı)"
+      className="border rounded-xl px-3 py-2 text-xs"
+    />
+    <select
+      value={quoteServiceId}
+      onChange={(e) => setQuoteServiceId(e.target.value)}
+      className="border rounded-xl px-3 py-2 text-xs bg-white"
+    >
+      <option value="">Hizmet / Ürün Seç</option>
+      {(services || []).map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.name} ({s.price} TL)
+        </option>
+      ))}
+    </select>
+  </div>
+  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+    <select
+      value={quoteDiscountType}
+      onChange={(e) => setQuoteDiscountType(e.target.value)}
+      className="border rounded-xl px-3 py-2 text-xs bg-white"
+    >
+      <option value="percent">İndirim Oranı (%)</option>
+      <option value="amount">İndirim Tutarı (TL)</option>
+    </select>
+    <input
+      type="number"
+      value={quoteDiscountValue}
+      onChange={(e) => setQuoteDiscountValue(e.target.value)}
+      placeholder="İndirim değeri (opsiyonel)"
+      min="0"
+      className="border rounded-xl px-3 py-2 text-xs"
+    />
+    <button
+      type="button"
+      onClick={() => {
+        const cleanPhone = String(quotePhone || '').replace(/\D/g, '');
+        const srv = (services || []).find((s) => String(s.id) === String(quoteServiceId));
+        if (!cleanPhone || !srv) {
+          alert('Telefon numarası ve hizmet seçmelisin.');
+          return;
+        }
+        const basePrice = Number(srv.price) || 0;
+        const discVal = Math.max(0, Number(quoteDiscountValue) || 0);
+        const discountAmount =
+          quoteDiscountType === 'percent'
+            ? Number((basePrice * (Math.min(90, discVal) / 100)).toFixed(2))
+            : Math.min(basePrice, discVal);
+        const finalPrice = Math.max(0, Number((basePrice - discountAmount).toFixed(2)));
+
+        const newQuote = {
+          id: Date.now().toString(),
+          phone: cleanPhone,
+          customerName: quoteCustomerName.trim() || 'Müşteri',
+          serviceName: srv.name,
+          basePrice,
+          discountAmount,
+          finalPrice,
+          createdAt: new Date().toISOString(),
+        };
+
+        const nextQuotes = [newQuote, ...(quickQuotes || [])];
+        setQuickQuotes(nextQuotes);
+        localStorage.setItem('pevuno_quick_quotes', JSON.stringify(nextQuotes));
+        if (typeof saveSupabaseData === 'function') saveSupabaseData('quick_quotes', nextQuotes);
+
+        const waPhone = cleanPhone.startsWith('90') ? cleanPhone : `90${cleanPhone.replace(/^0/, '')}`;
+        const lines = [
+          `Merhaba ${newQuote.customerName}, Pevuno Solution teklifi:`,
+          `Hizmet: ${newQuote.serviceName}`,
+          `Liste Fiyatı: ${basePrice} TL`,
+          discountAmount > 0 ? `İndirim: -${discountAmount} TL` : null,
+          `Net Teklif: ${finalPrice} TL`,
+        ].filter(Boolean);
+        window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+
+        setQuoteDiscountValue('');
+      }}
+      className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs"
+    >
+      WhatsApp Teklif Gönder
+    </button>
+  </div>
+
+  {(quickQuotes || []).length > 0 && (
+    <div className="space-y-2 pt-2 border-t">
+      {quickQuotes.map((q) => (
+        <div
+          key={q.id}
+          className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border rounded-xl px-3 py-2 text-xs"
+        >
+          <div>
+            <span className="font-bold text-slate-900">{q.customerName}</span> ({q.phone}) —{' '}
+            {q.serviceName}: <span className="font-bold text-emerald-700">{q.finalPrice} TL</span>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleConvertQuoteToJob(q)}
+              className="bg-slate-900 text-white font-bold px-3 py-1 rounded-lg"
+            >
+              İşe Dönüştür
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nextQuotes = quickQuotes.filter((item) => item.id !== q.id);
+                setQuickQuotes(nextQuotes);
+                localStorage.setItem('pevuno_quick_quotes', JSON.stringify(nextQuotes));
+                if (typeof saveSupabaseData === 'function') saveSupabaseData('quick_quotes', nextQuotes);
+              }}
+              className="text-rose-600 font-bold px-2 py-1"
+            >
+              Sil
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  )}
+</div>      
               <form onSubmit={handleAddOrUpdateService} className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Grup / Kategori Seçin *</label>
