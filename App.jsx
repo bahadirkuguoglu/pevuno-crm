@@ -3018,18 +3018,6 @@ handleDeleteJob={handleDeleteJob}
     );
   })}
 </div>
-```[cite: 7]
-
-### 2. İptal butonunda da sıfırla (3031. satır)
-Şu satırın sonuna `setNewWorkerBranches([]);` ekle ki düzenlemeden vazgeçersen kutucuklar takılı kalmasın[cite: 7]:
-```jsx
-onClick={() => { setEditingWorkerId(null); setNewWorkerUsername(''); setNewWorkerName(''); setNewWorkerPin(''); setNewWorkerPhone(''); setNewWorkerBranches([]); }}
-```[cite: 7]
-
-### 3. Hemen altındaki listede "Düzenle" butonunu kontrol et
-3034. satırdan sonraki `workers.map` bloğundaki **Düzenle** butonunun `onClick` içine şunu da koymuş ol[cite: 7]:
-```jsx
-setNewWorkerBranches(Array.isArray(w.branchIds) ? w.branchIds : []);
                 <div className="sm:col-span-5 flex space-x-2">
                   <button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">
                     {editingWorkerId ? 'Kullanıcıyı Güncelle 🔄' : 'Yeni Kullanıcıyı Kaydet 🚀'}
