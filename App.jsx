@@ -387,7 +387,80 @@ const getEffectiveDurationMinutes = (baseMinutes, teamSize = 1) => {
 
   return Math.ceil(clamped / 30) * 30;
 };
+const getBranchBlockKey = (branchId, dateIso, slotTime = '') => {
+  const b = branchId || 'koltuk';
+  return slotTime ? `${b}|${dateIso}|${slotTime}` : `${b}|${dateIso}`;
+};
 
+const isDayBlockedForBranch = (dateIso, branchId, blockedDays = []) => {
+  const b = branchId || 'koltuk';
+  return (
+    blockedDays.includes(`${b}|${dateIso}`) ||
+    blockedDays.includes(dateIso)
+  );
+};
+
+const isSlotBlockedForBranch = (dateIso, slotTime, branchId, blockedSlots = []) => {
+  const b = branchId || 'koltuk';
+  return (
+    blockedSlots.includes(`${b}|${dateIso}|${slotTime}`) ||
+    blockedSlots.includes(`${dateIso}|${slotTime}`)
+  );
+};
+
+const getWorkerBranches = (worker) => {
+  if (Array.isArray(worker?.branchIds) && worker.branchIds.length > 0) {
+    return worker.branchIds;
+  }
+  return null;
+};
+
+const pickAvailableWorkersForJob = ({
+  workersList,
+  jobsList,
+  branchId,
+  dateIso,
+  startTime,
+  durationMinutes,
+  capacity,
+}) => {
+  const b = branchId || 'koltuk';
+  const startMin = slotToMinutes(startTime || '10:00');
+  const endMin = startMin + Math.max(30, Number(durationMinutes) || 30);
+
+  const busyNames = new Set();
+  (jobsList || []).forEach((j) => {
+    if (!j || j.date !== dateIso) return;
+    if (isCompletedStatus(j.status)) return;
+    const jStart = slotToMinutes(j.time || j.startTime || '10:00');
+    const jDur = Number(j.estimatedDurationMinutes || j.durationMinutes) || 60;
+    const jEnd = jStart + jDur;
+    if (startMin < jEnd && endMin > jStart) {
+      (j.assignedWorkers || []).forEach((wName) => busyNames.add(String(wName).trim()));
+    }
+  });
+
+  const eligible = (workersList || []).filter((w) => {
+    const wBranches = getWorkerBranches(w);
+    if (!wBranches) return true;
+    return wBranches.includes(b);
+  });
+
+  const free = eligible.filter((w) => !busyNames.has(String(w.name || '').trim()));
+  const limit = Math.max(1, Number(capacity) || 1);
+  return free.slice(0, limit).map((w) => w.name);
+};
+```[cite: 6, 7]
+
+### 2. Bu ekrandaki 2 satırı değiştir
+* **398. satır:**
+  * Eski: `if (manualBlockedDays.includes(dateIso)) return false;`
+  * Yeni: `if (isDayBlockedForBranch(dateIso, branchId, manualBlockedDays)) return false;`[cite: 6, 7]
+* **408. satır:**
+  * Eski: `if (manualBlockedSlots.includes(`${dateIso}\vert{}${DAY_30MIN_SLOTS[i]}`)) return false;`
+  * Yeni: `if (isSlotBlockedForBranch(dateIso, DAY_30MIN_SLOTS[i], branchId, manualBlockedSlots)) return false;`[cite: 6, 7]
+
+Not: `pickAvailableWorkersForJob` içinde `slotToMinutes` ve `isCompletedStatus` çağrılıyor; senin dosyada `isCompletedStatus` component içinde tanımlıysa, bu yardımcıyı `App()`'un içine (veya `isCompletedStatus`'un altına) koyman daha güvenli olur[cite: 6]. Yaptıktan sonra **Adım 3**'e geçebiliriz[cite: 6].
   const canFitSlotForBranch = (
   dateIso,
   slotTime,
@@ -494,18 +567,24 @@ const updateStaffAvailabilityStatus = (reqId, status) => {
 };
 
 // Manuel gün / slot kilitleme
-const toggleManualDayBlock = (dateIso) => {
-  const exists = manualBlockedDays.includes(dateIso);
-  const next = exists ? manualBlockedDays.filter((d) => d !== dateIso) : [...manualBlockedDays, dateIso];
+const toggleManualDayBlock = (dateIso, branchId = activeBranchId || 'koltuk') => {
+  const key = getBranchBlockKey(branchId, dateIso);
+  const exists = manualBlockedDays.includes(key);
+  const next = exists
+    ? manualBlockedDays.filter((d) => d !== key && d !== dateIso)
+    : [...manualBlockedDays, key];
   setManualBlockedDays(next);
   localStorage.setItem('pevuno_blocked_days', JSON.stringify(next));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('blocked_days', next);
 };
 
-const toggleManualSlotBlock = (dateIso, slotTime) => {
-  const key = `${dateIso}|${slotTime}`;
+const toggleManualSlotBlock = (dateIso, slotTime, branchId = activeBranchId || 'koltuk') => {
+  const key = getBranchBlockKey(branchId, dateIso, slotTime);
+  const legacyKey = `${dateIso}|${slotTime}`;
   const exists = manualBlockedSlots.includes(key);
-  const next = exists ? manualBlockedSlots.filter((k) => k !== key) : [...manualBlockedSlots, key];
+  const next = exists
+    ? manualBlockedSlots.filter((k) => k !== key && k !== legacyKey)
+    : [...manualBlockedSlots, key];
   setManualBlockedSlots(next);
   localStorage.setItem('pevuno_blocked_slots', JSON.stringify(next));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('blocked_slots', next);
@@ -740,6 +819,7 @@ cloudTopBanner,
   const [newWorkerRole, setNewWorkerRole] = useState('worker');
   const [newWorkerPhone, setNewWorkerPhone] = useState('');
   const [editingWorkerId, setEditingWorkerId] = useState(null);
+  const [newWorkerBranches, setNewWorkerBranches] = useState([]);
   const [newCategoryCustomInput, setNewCategoryCustomInput] = useState('');
   const [showCustomCategoryInput, setShowCustomCategoryInput] = useState(false);
   const [newService, setNewService] = useState({ category: DEFAULT_CATEGORIES[0], name: '', price: '', unit: 'adet', durationMinutes: 30 });
@@ -1098,7 +1178,20 @@ const handleDeleteExpense = (id) => {
       const nextCustNumToSave = !matchedCust ? nextCustIdNum + 1 : nextCustIdNum;
       const assignedJobId = `JOB-${nextJobIdNum}`;
       const nextJobNumToSave = nextJobIdNum + 1;
-      const workerNames = selectedWorkerDetails.map(w => w.workerName);
+      const targetBranchId = activeBranchId || 'koltuk';
+const manualWorkerNames = selectedWorkerDetails.map(w => w.workerName);
+const autoAssignedWorkers =
+  manualWorkerNames.length > 0
+    ? manualWorkerNames
+    : pickAvailableWorkersForJob({
+        workersList: workers,
+        jobsList: jobs,
+        branchId: targetBranchId,
+        dateIso: jobDate,
+        startTime: jobTime,
+        durationMinutes: adminTotalDuration || 60,
+        capacity: getBranchCapacity(targetBranchId),
+      });
       const totalWorkerHakedis = selectedWorkerDetails.reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
       
       const newJobObj = {
@@ -1127,7 +1220,7 @@ const handleDeleteExpense = (id) => {
         status: 'Sırada / Randevu',
         date: jobDate,
         time: jobTime,
-        assignedWorkers: workerNames.length > 0 ? workerNames : ['Saha Ekibi'],
+        assignedWorkers: autoAssignedWorkers.length > 0 ? autoAssignedWorkers : ['Saha Ekibi'],
         workerHakedisDetails: selectedWorkerDetails,
         totalWorkerHakedis: totalWorkerHakedis,
         completedByWorker: false,
@@ -1909,11 +2002,16 @@ return (
   const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
 
   const bookedRanges = (Array.isArray(jobs) ? jobs : [])
-    .filter((j) => j && j.date && j.startTime)
+    .filter((j) => j && j.date && (j.time || j.startTime) && !isCompletedStatus(j.status))
     .map((j) => {
-      const startMin = slotToMinutes(j.startTime);
-      const dur = Number(j.durationMinutes) || 60;
-      return { date: j.date, startMin, endMin: startMin + dur, branchId: j.branchId || j.branch || 'koltuk' };
+      const startMin = slotToMinutes(j.time || j.startTime);
+      const dur = Number(j.estimatedDurationMinutes || j.durationMinutes) || 60;
+      return {
+        date: j.date,
+        startMin,
+        endMin: startMin + dur,
+        branchId: j.branchId || j.branch || 'koltuk',
+      };
     });
 
   const days14 = getNext14DaysMondayBased();
@@ -1940,7 +2038,23 @@ return (
       {/* Pazartesi bazlı 14 gün */}
       <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
         {days14.map((d) => {
-          const dayClosed = manualBlockedDays.includes(d.iso) || d.isPast;
+          const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
+```[cite: 4]
+
+---
+
+### Adım 6: Hatırlatıcılar / Müsaitlik ekranındaki butonlara `activeBranchId` geçir
+
+`activeTab === 'reminders'` içindeki 14 günlük takvim ve 30 dakikalık slot bölümlerinde şu değişiklikleri yap:
+
+* **14 Günlük Takvim** kartında:
+  * `const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);`
+  * `onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}`
+* **30 Dakikalık Slotlar** butonlarında:
+  * `const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);`
+  * `onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}`[cite: 4]
+
+Bunları da yaptıktan sonra **Kullanıcılar** sekmesine personel branş seçimi (`branchIds`) ekleyip istersen test senaryosuna geçebiliriz. O ekranın görüntüsünü atarsan satırlarını birebir göstereyim.
           const isCurrent = activeDayIso === d.iso;
           return (
             <button
@@ -2909,6 +3023,39 @@ handleDeleteJob={handleDeleteJob}
                   <option value="worker">👷 Saha</option>
                   <option value="admin">👑 Yönetici</option>
                 </select>
+                <div className="sm:col-span-5 flex flex-wrap items-center gap-3 bg-white border rounded-xl px-3.5 py-2.5 text-xs">
+  <span className="font-bold text-slate-600">Çalışabileceği İş Kolları:</span>
+  {branches.map((br) => {
+    const checked = newWorkerBranches.includes(br.id);
+    return (
+      <label key={br.id} className="flex items-center gap-1.5 font-semibold text-slate-800 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => {
+            setNewWorkerBranches((prev) =>
+              e.target.checked ? [...prev, br.id] : prev.filter((id) => id !== br.id)
+            );
+          }}
+          className="w-4 h-4 text-emerald-600 rounded"
+        />
+        <span>{br.icon || '📦'} {br.label}</span>
+      </label>
+    );
+  })}
+</div>
+```[cite: 7]
+
+### 2. İptal butonunda da sıfırla (3031. satır)
+Şu satırın sonuna `setNewWorkerBranches([]);` ekle ki düzenlemeden vazgeçersen kutucuklar takılı kalmasın[cite: 7]:
+```jsx
+onClick={() => { setEditingWorkerId(null); setNewWorkerUsername(''); setNewWorkerName(''); setNewWorkerPin(''); setNewWorkerPhone(''); setNewWorkerBranches([]); }}
+```[cite: 7]
+
+### 3. Hemen altındaki listede "Düzenle" butonunu kontrol et
+3034. satırdan sonraki `workers.map` bloğundaki **Düzenle** butonunun `onClick` içine şunu da koymuş ol[cite: 7]:
+```jsx
+setNewWorkerBranches(Array.isArray(w.branchIds) ? w.branchIds : []);
                 <div className="sm:col-span-5 flex space-x-2">
                   <button type="submit" className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow">
                     {editingWorkerId ? 'Kullanıcıyı Güncelle 🔄' : 'Yeni Kullanıcıyı Kaydet 🚀'}
@@ -2924,9 +3071,10 @@ handleDeleteJob={handleDeleteJob}
                     <div>
                       <h4 className="font-bold text-slate-800 text-sm">{getCleanDisplayName(w.name)} ({w.role === 'admin' ? 'Yönetici' : 'Saha'})</h4>
                       <p className="text-xs text-slate-500 font-mono">Kullanıcı Adı: <strong>{w.username}</strong> | Şifre: <strong className="text-emerald-700">{w.pin}</strong> | Tel: <strong className="text-blue-600">{w.phone || 'Girilmedi'}</strong></p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {Array.isArray(w.branchIds) && w.branchIds.length > 0 ? w.branchIds.join(', ') : 'Tüm Branşlar'}</p>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <button type="button" onClick={() => { setEditingWorkerId(w.id); setNewWorkerUsername(w.username || ''); setNewWorkerName(w.name || ''); setNewWorkerPin(w.pin || ''); setNewWorkerPhone(w.phone || ''); setNewWorkerRole(w.role || 'worker'); }} className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1">
+                     <button type="button" onClick={() => { setEditingWorkerId(w.id); setNewWorkerUsername(w.username || ''); setNewWorkerName(w.name || ''); setNewWorkerPin(w.pin || ''); setNewWorkerPhone(w.phone || ''); setNewWorkerRole(w.role || 'worker'); setNewWorkerBranches(Array.isArray(w.branchIds) ? w.branchIds : []); }} className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1">
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Düzenle</span>
                       </button>
@@ -3599,7 +3747,7 @@ const quoteItemsSummary =
     <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
     <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
       {getNext14DaysMondayBased().map((day) => {
-        const isDayBlocked = manualBlockedDays.includes(day.iso);
+        const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);
         const isSelected = selectedSlotDate === day.iso;
         return (
           <div
@@ -3616,7 +3764,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
             {currentUser?.role === 'admin' && (
               <button
                 type="button"
-                onClick={() => toggleManualDayBlock(day.iso)}
+                onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}
                 className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
               >
                 {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
@@ -3636,13 +3784,13 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
       </div>
       <div className="flex flex-wrap gap-1.5">
         {DAY_30MIN_SLOTS.map((slot) => {
-          const isBlocked = manualBlockedSlots.includes(selectedSlotDate + '|' + slot);
+          const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);
           const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
           return (
             <button
               key={slot}
               type="button"
-              onClick={() => toggleManualSlotBlock(selectedSlotDate, slot)}
+              onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}
               className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
              title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
             >
