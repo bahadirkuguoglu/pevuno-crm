@@ -2902,7 +2902,7 @@ handleDeleteJob={handleDeleteJob}
     <input
       type="text"
       id="newPromoCodeInput"
-      placeholder="Kod (örn: YASAMKENT15)"
+      placeholder="Kod (örn: Sample15)"
       className="border rounded-xl px-3 py-2 text-xs font-mono"
     />
     <input
