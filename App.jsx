@@ -306,6 +306,15 @@ const setBranchCapacity = (branchId, count) => {
   localStorage.setItem('pevuno_branch_capacities', JSON.stringify(next));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('branch_capacities', next);
 };
+  const [promoCodes, setPromoCodes] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem('pevuno_promo_codes') || '{}');
+  } catch {
+    return {};
+  }
+});
+const [promoCodeInput, setPromoCodeInput] = useState('');
+const [appliedPromoCode, setAppliedPromoCode] = useState(null);
 const [manualBlockedDays, setManualBlockedDays] = useState(() => {
   try { return JSON.parse(localStorage.getItem('pevuno_blocked_days') || '[]'); } catch { return []; }
 });
@@ -1527,28 +1536,36 @@ const reminderEligibleCustomers = customers.filter((c) => {
       return acc;
     }, {});
 
-    let calcSubTotal = 0;
-    let calcTotalDuration = 0;
-    const activeSelectedList = [];
-    Object.entries(clientSelectedItems).forEach(([baseKey, qty]) => {
-      if (qty <= 0) return;
-      const [catName, baseName] = baseKey.split('__');
-      const variants = groupedServicesByBaseName[catName]?.[baseName] || [];
-      const chosenVariantName = clientSelectedVariants[baseKey] || variants[0]?.name;
-      const selectedSrv = variants.find(v => v.name === chosenVariantName) || variants[0];
-      if (selectedSrv) {
-        calcSubTotal += selectedSrv.price * qty;
-        calcTotalDuration += (selectedSrv.durationMinutes || 30) * qty;
-        activeSelectedList.push({
-          baseKey,
-          serviceId: selectedSrv.id,
-          serviceName: selectedSrv.name,
-          qty,
-          unitPrice: selectedSrv.price,
-          durationMinutes: selectedSrv.durationMinutes || 30
-        });
-      }
+    const activePromo = getActivePromo(appliedPromoCode, activeBranchId);
+const promoDiscountRate = activePromo ? Math.min(90, Math.max(0, Number(activePromo.discountPercent) || 0)) : 0;
+
+let calcSubTotal = 0;
+let calcTotalDuration = 0;
+const activeSelectedList = [];
+Object.entries(clientSelectedItems).forEach(([baseKey, qty]) => {
+  if (qty <= 0) return;
+  const [catName, baseName] = baseKey.split('__');
+  const variants = groupedServicesByBaseName[catName]?.[baseName] || [];
+  const chosenVariantName = clientSelectedVariants[baseKey] || variants[0]?.name;
+  const selectedSrv = variants.find((v) => v.name === chosenVariantName) || variants[0];
+  if (selectedSrv) {
+    const rawUnitPrice = Number(selectedSrv.price) || 0;
+    const discountedUnitPrice = promoDiscountRate > 0 ? Number((rawUnitPrice * (1 - promoDiscountRate / 100)).toFixed(2)) : rawUnitPrice;
+    calcSubTotal += discountedUnitPrice * qty;
+    calcTotalDuration += (selectedSrv.durationMinutes || 30) * qty;
+    activeSelectedList.push({
+      baseKey,
+      serviceId: selectedSrv.id,
+      serviceName: selectedSrv.name,
+      qty,
+      unitPrice: discountedUnitPrice,
+      originalUnitPrice: rawUnitPrice,
+      durationMinutes: selectedSrv.durationMinutes || 30,
     });
+  }
+});
+const calcRawSubTotal = activeSelectedList.reduce((sum, item) => sum + (item.originalUnitPrice ?? item.unitPrice) * item.qty, 0);
+const calcPromoDiscountAmount = Math.max(0, Number((calcRawSubTotal - calcSubTotal).toFixed(2)));
 return (
       <div className="min-h-screen bg-slate-100 p-4 sm:p-8 font-sans">
         <div className="max-w-2xl mx-auto space-y-6 bg-white p-6 sm:p-8 rounded-3xl shadow-xl border">
@@ -1630,6 +1647,50 @@ return (
     </div>
   )
 )}
+    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
+  <div className="text-xs font-bold text-emerald-900">Site / Anlaşma İndirim Kodu</div>
+  <div className="flex gap-2">
+    <input
+      type="text"
+      value={promoCodeInput}
+      onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
+      placeholder="Örn: YASAMKENT15"
+      className="flex-1 border rounded-xl px-3 py-2 text-xs font-mono bg-white"
+    />
+    <button
+      type="button"
+      onClick={() => {
+        const found = getActivePromo(promoCodeInput, activeBranchId);
+        if (!found) {
+          setAppliedPromoCode(null);
+          alert('Bu iş kolu veya sayfa için geçerli aktif bir indirim kodu bulunamadı.');
+          return;
+        }
+        setAppliedPromoCode(found.code);
+      }}
+      className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs"
+    >
+      Uygula
+    </button>
+    {appliedPromoCode && (
+      <button
+        type="button"
+        onClick={() => {
+          setAppliedPromoCode(null);
+          setPromoCodeInput('');
+        }}
+        className="bg-white border text-slate-700 font-bold px-3 py-2 rounded-xl text-xs"
+      >
+        Temizle
+      </button>
+    )}
+  </div>
+  {activePromo && (
+    <div className="text-xs font-bold text-emerald-700">
+      {activePromo.code} uygulandı: %{promoDiscountRate} indirim aktif
+    </div>
+  )}
+</div>
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">TEMİZLİK ALANLARI VE ÜRÜN SEÇİMİ</h3>
             
@@ -1858,7 +1919,8 @@ return (
                 return;
               }
               const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
-              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum.`;
+              const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
+              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
               window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
@@ -2827,6 +2889,82 @@ handleDeleteJob={handleDeleteJob}
                   </div>
                 )}
               </div>
+<div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3 mb-4">
+  <div className="text-sm font-bold text-slate-900">Site / Kurumsal İndirim Kodları</div>
+  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+    <input
+      type="text"
+      id="newPromoCodeInput"
+      placeholder="Kod (örn: YASAMKENT15)"
+      className="border rounded-xl px-3 py-2 text-xs font-mono"
+    />
+    <input
+      type="number"
+      id="newPromoPercentInput"
+      placeholder="İndirim % (örn: 15)"
+      min="1"
+      max="90"
+      className="border rounded-xl px-3 py-2 text-xs"
+    />
+    <select id="newPromoBranchInput" className="border rounded-xl px-3 py-2 text-xs bg-white">
+      <option value="all">Tüm İş Kolları</option>
+      <option value="koltuk">Koltuk Yıkama</option>
+      <option value="pet">Pet Taşıma</option>
+    </select>
+    <button
+      type="button"
+      onClick={() => {
+        const codeEl = document.getElementById('newPromoCodeInput');
+        const pctEl = document.getElementById('newPromoPercentInput');
+        const brEl = document.getElementById('newPromoBranchInput');
+        const code = String(codeEl?.value || '').trim().toUpperCase();
+        const discountPercent = Math.min(90, Math.max(1, Number(pctEl?.value || 0)));
+        if (!code || !discountPercent) return;
+        const next = {
+          ...promoCodes,
+          [code]: {
+            discountPercent,
+            branchId: brEl?.value || 'all',
+            active: true,
+          },
+        };
+        setPromoCodes(next);
+        localStorage.setItem('pevuno_promo_codes', JSON.stringify(next));
+        if (typeof saveSupabaseData === 'function') saveSupabaseData('promo_codes', next);
+        if (codeEl) codeEl.value = '';
+        if (pctEl) pctEl.value = '';
+      }}
+      className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs"
+    >
+      Kodu Kaydet
+    </button>
+  </div>
+  <div className="flex flex-wrap gap-2">
+    {Object.entries(promoCodes || {}).map(([code, cfg]) => (
+      <div
+        key={code}
+        className="flex items-center gap-2 bg-slate-50 border rounded-xl px-3 py-1.5 text-xs"
+      >
+        <span className="font-mono font-bold text-slate-900">{code}</span>
+        <span className="text-emerald-700 font-bold">-%{cfg?.discountPercent || 0}</span>
+        <span className="text-slate-500">({cfg?.branchId || 'all'})</span>
+        <button
+          type="button"
+          onClick={() => {
+            const next = { ...promoCodes };
+            delete next[code];
+            setPromoCodes(next);
+            localStorage.setItem('pevuno_promo_codes', JSON.stringify(next));
+            if (typeof saveSupabaseData === 'function') saveSupabaseData('promo_codes', next);
+          }}
+          className="text-rose-600 font-bold"
+        >
+          Sil
+        </button>
+      </div>
+    ))}
+  </div>
+</div>
               
               <form onSubmit={handleAddOrUpdateService} className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="sm:col-span-2">
