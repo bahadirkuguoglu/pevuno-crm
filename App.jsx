@@ -3027,15 +3027,6 @@ handleDeleteJob={handleDeleteJob}
                     Müsaitlik Talebi Gönder
                   </button>
                 </form>
-              )}
-            </div>
-          </>
-        )}
-      >
-        Müsaitlik Talebi Gönder
-      </button>
-    </form>
-  )}
   {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
   {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
     <div className="space-y-2 border-t pt-3">
