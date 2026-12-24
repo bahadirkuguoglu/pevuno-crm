@@ -2308,6 +2308,7 @@ window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}
           </button>
         </div>
       </div>
+    </>
     );
   }
 
