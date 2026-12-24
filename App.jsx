@@ -1366,7 +1366,31 @@ const targetId = String(jobId);
       }
     }
   };
-
+const handleUpdateJobWorkersAndHakedis = async (jobId, nextDetails) => {
+    isMutatingRef.current = true;
+    try {
+      const cleaned = (Array.isArray(nextDetails) ? nextDetails : [])
+        .filter((d) => d && d.workerName)
+        .map((d) => ({ workerName: d.workerName, amount: Number(d.amount) || 0 }));
+      const nextWorkers = cleaned.map((d) => d.workerName);
+      const nextTotal = cleaned.reduce((sum, d) => sum + d.amount, 0);
+      const updated = jobs.map((j) =>
+        j.id === jobId
+          ? {
+              ...j,
+              assignedWorkers: nextWorkers.length > 0 ? nextWorkers : ['Saha Ekibi'],
+              workerHakedisDetails: cleaned,
+              totalWorkerHakedis: nextTotal,
+            }
+          : j
+      );
+      setJobs(updated);
+      localStorage.setItem('pevuno_jobs', JSON.stringify(updated));
+      await saveSupabaseData('jobs', updated);
+    } finally {
+      setTimeout(() => { isMutatingRef.current = false; }, 3000);
+    }
+  };
   const handleSaveJobPaymentAndComplete = async (jobId, paymentDetailsArray, isCompleted) => {
     isMutatingRef.current = true;
     try {
@@ -2576,6 +2600,15 @@ return (
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
+                    workers={workers}
+      handleUpdateJobWorkersAndHakedis={handleUpdateJobWorkersAndHakedis}
+```[cite: 8]
+
+### Kısa Kontrol
+* Bu blok worker listesine ait olduğu için **admin** `activeTab === 'jobs'` bloğundaki `<ChronologicalJobCardItem` çağrısında da aynı 2 satırı eklemeyi unutmayın[cite: 3, 8].
+* `/>` ve `});` satırlarına dokunmayın[cite: 8].
+
+Sonra `ChronologicalJobCardItem` fonksiyonunun başına geçip `workers` ve `handleUpdateJobWorkersAndHakedis` parametrelerini ekleyelim[cite: 3].
                   />
                 );
               })}
@@ -2615,6 +2648,8 @@ handleDeleteJob={handleDeleteJob}
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
+                    workers={workers}
+      handleUpdateJobWorkersAndHakedis={handleUpdateJobWorkersAndHakedis}
                   />
                 );
               })}
@@ -4347,10 +4382,11 @@ function Rolling14DayCalendar({
     </div>
   );
 }
-function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [] }) {
+function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [], workers = [], handleUpdateJobWorkersAndHakedis }) {
   const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+  const [editCrewOpen, setEditCrewOpen] = useState(false);
+  const [draftCrew, setDraftCrew] = useState(job.workerHakedisDetails || []);
   useEffect(() => {
     if (job.paymentDetails && job.paymentDetails.length > 0) {
       setPayRows(job.paymentDetails);
@@ -4578,6 +4614,74 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
                 </button>
               ))}
             </div>
+          </div>
+        )}
+        {currentUser.role === 'admin' && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftCrew(
+                  job.workerHakedisDetails?.length
+                    ? job.workerHakedisDetails
+                    : (job.assignedWorkers || []).map((w) => ({ workerName: w, amount: 0 }))
+                );
+                setEditCrewOpen((v) => !v);
+              }}
+              className="w-full bg-white hover:bg-slate-100 border font-bold py-1.5 rounded-lg text-slate-800"
+            >
+              {editCrewOpen ? 'Kapat' : '👷 Personel / Hakediş Düzenle'}
+            </button>
+            {editCrewOpen && (
+              <div className="space-y-2 pt-1">
+                {workers.map((w) => {
+                  const found = draftCrew.find((d) => d.workerName === w.name);
+                  return (
+                    <div key={w.id} className="flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-1.5 font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(found)}
+                          onChange={(e) =>
+                            setDraftCrew((prev) =>
+                              e.target.checked
+                                ? [...prev, { workerName: w.name, amount: 0 }]
+                                : prev.filter((d) => d.workerName !== w.name)
+                            )
+                          }
+                        />
+                        <span>{w.name}</span>
+                      </label>
+                      {found && (
+                        <input
+                          type="number"
+                          value={found.amount || ''}
+                          onChange={(e) =>
+                            setDraftCrew((prev) =>
+                              prev.map((d) =>
+                                d.workerName === w.name ? { ...d, amount: Number(e.target.value) || 0 } : d
+                              )
+                            )
+                          }
+                          className="w-24 border rounded px-2 py-1 bg-white font-bold text-emerald-700"
+                          placeholder="TL"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await handleUpdateJobWorkersAndHakedis?.(job.id, draftCrew);
+                    setEditCrewOpen(false);
+                  }}
+                  className="w-full bg-emerald-600 text-white font-bold py-1.5 rounded-lg"
+                >
+                  Kaydet
+                </button>
+              </div>
+            )}
           </div>
         )}
         {currentUser.role === 'admin' && (
