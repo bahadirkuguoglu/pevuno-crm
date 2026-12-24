@@ -3167,7 +3167,7 @@ handleDeleteJob={handleDeleteJob}
                 )}
               </div>
 <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3 mb-4">
-  <div className="text-sm font-bold text-slate-900">Site / Kurumsal İndirim Kodları</div>
+  <div className="text-sm font-bold text-slate-900">İndirim Kodları</div>
   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
     <input
       type="text"
