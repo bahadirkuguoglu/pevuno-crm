@@ -2029,22 +2029,6 @@ return (
       <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
         {days14.map((d) => {
           const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
-```[cite: 4]
-
----
-
-### Adım 6: Hatırlatıcılar / Müsaitlik ekranındaki butonlara `activeBranchId` geçir
-
-`activeTab === 'reminders'` içindeki 14 günlük takvim ve 30 dakikalık slot bölümlerinde şu değişiklikleri yap:
-
-* **14 Günlük Takvim** kartında:
-  * `const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);`
-  * `onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}`
-* **30 Dakikalık Slotlar** butonlarında:
-  * `const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);`
-  * `onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}`[cite: 4]
-
-Bunları da yaptıktan sonra **Kullanıcılar** sekmesine personel branş seçimi (`branchIds`) ekleyip istersen test senaryosuna geçebiliriz. O ekranın görüntüsünü atarsan satırlarını birebir göstereyim.
           const isCurrent = activeDayIso === d.iso;
           return (
             <button
