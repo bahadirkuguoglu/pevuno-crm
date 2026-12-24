@@ -98,16 +98,15 @@ const DEFAULT_PORTAL_BANNER = "https://i.ibb.co/wZnLyNBT/PVN-FL-10-11-2026.png";
 
 const DEFAULT_KVKK_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nEvinizde/iş yerinizde hijyeni her zaman üst düzeyde tutabilmeniz için, son profesyonel temizliğinizin üzerinden geçecek olan *6 aylık periyotlarda size özel hatırlatma yapmamızı ve randevu oluşturmamızı ister misiniz?* 🧼✨\nPeriyodik hatırlatmaların yapılabilmesi ve KVKK kapsamındaki bilgilendirmeyi kabul ediyorsanız, bu mesaja hemen *"ONAYLIYORUM"* yazarak yanıt verebilirsiniz.\nSağlıklı ve hijyenik günler dileriz.\nPevuno Solution`;
 
-const DEFAULT_REMINDER_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nPevuno Solution ailesi olarak son profesyonel temizlik hizmetimizin üzerinden yaklaşık 6 ay geçtiğini fark ettik. Evinizde/iş yerinizde hijyeni tazelemek ve periyodik bakım randevusu oluşturmak ister misiniz? 🧼✨\nSağlıklı günler dileriz!`;
+const DEFAULT_REMINDER_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nPevuno Solution ailesi olarak son hizmetimizin üzerinden yaklaşık 6 ay geçtiğini fark ettik. Periyodik bakım veya yeni randevu oluşturmak ister misiniz? 🧼✨\nSağlıklı günler dileriz!`;
 
 const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* [Kategori] randevunuz başarıyla oluşturulmuştur!\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz!`;
 
 const DEFAULT_ON_THE_WAY_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n🚗 *PEVUNO SOLUTION* ekibimiz (*[Ekip]*) adresinize doğru yola çıkmıştır.\n📋 *İş No:* [İş No]\n📍 *Adres:* [Adres]\n\nGörüşmek üzere! 🧼✨`;
 
-const DEFAULT_COMPLETION_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* profesyonel temizlik hizmetimiz ve ödeme işleminiz tamamlanmıştır.\n📋 *İş No:* [İş No]\n👷 Ekibimiz: *[Ekip]*\n[İndirim Detayı]💳 *Tahsil Edilen Tutar:* [Tutar] TL ([Ödeme Türü])\n\nBizi tercih ettiğiniz için teşekkür ederiz! 🧼🚿`;
+const DEFAULT_COMPLETION_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* hizmetimiz ve ödeme işleminiz tamamlanmıştır.\n📋 *İş No:* [İş No]\n👷 Ekibimiz: *[Ekip]*\n[İndirim Detayı]💳 *Tahsil Edilen Tutar:* [Tutar] TL ([Ödeme Türü])\n\nBizi tercih ettiğiniz için teşekkür ederiz! 🧼🚿`;
 
 const DEFAULT_WORKER_ASSIGN_TEMPLATE = `Merhaba *[Personel Adı]*,\n\nYeni bir iş ataması yapılmıştır! 🧼\n📋 *İş No:* [İş No]\n👤 *Müşteri:* [Müşteri Adı] ([Telefon])\n📍 *Adres:* [Adres]\n📅 *Tarih/Saat:* [Tarih] - [Saat]\n🛠️ *Hizmetler:* [Hizmetler]\n💵 *Hakedişiniz:* [Hakediş] TL\n\nİyi çalışmalar!`;
-
 const formatDateTR = (dateStr) => {
   if (!dateStr) return '--.--.----';
   const parts = dateStr.split('-');
@@ -1391,6 +1390,37 @@ const handleUpdateJobWorkersAndHakedis = async (jobId, nextDetails) => {
       setTimeout(() => { isMutatingRef.current = false; }, 3000);
     }
   };
+  const handleUpdateJobDiscount = async (jobId, discountAmount) => {
+    isMutatingRef.current = true;
+    try {
+      const safeDiscount = Math.max(0, Number(discountAmount) || 0);
+      const updated = jobs.map((j) => {
+        if (j.id !== jobId) return j;
+        const itemsSubtotal = Array.isArray(j.items)
+          ? j.items.reduce((sum, it) => sum + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0)
+          : Number(j.subtotal) || Number(j.totalAmount) || 0;
+        const appliedDiscount = Math.min(itemsSubtotal, safeDiscount);
+        const afterDiscount = Math.max(0, itemsSubtotal - appliedDiscount);
+        const kdvRate = Number(j.kdvRate) || 20;
+        const kdvAmount = j.includeKdv ? Number((afterDiscount * (kdvRate / 100)).toFixed(2)) : 0;
+        const nextTotal = Number((afterDiscount + kdvAmount).toFixed(2));
+        return {
+          ...j,
+          subtotal: itemsSubtotal,
+          discountType: appliedDiscount > 0 ? 'amount' : 'none',
+          discountValue: appliedDiscount,
+          discountAmount: appliedDiscount,
+          kdvAmount,
+          totalAmount: nextTotal,
+        };
+      });
+      setJobs(updated);
+      localStorage.setItem('pevuno_jobs', JSON.stringify(updated));
+      await saveSupabaseData('jobs', updated);
+    } finally {
+      setTimeout(() => { isMutatingRef.current = false; }, 3000);
+    }
+  };
   const handleSaveJobPaymentAndComplete = async (jobId, paymentDetailsArray, isCompleted) => {
     isMutatingRef.current = true;
     try {
@@ -1659,9 +1689,21 @@ const category =
     const jobId = data.id || 'JOB-0000';
     const dateFormatted = formatDateTR(data.date);
     const fin = getJobFinancialBreakdown(data);
-    const discountDetailLine = fin.discountAmount > 0
-      ? `💰 *Ara Toplam:* ${fin.subtotal} TL\n🏷️ *Uygulanan İndirim${fin.discountLabel ? ` (${fin.discountLabel})` : ''}:* -${fin.discountAmount} TL\n`
-      : '';
+    const categoryText =
+  (typeof normalizeCategoryName === 'function' ? normalizeCategoryName(data, services) : '') ||
+  data?.categoryName ||
+  data?.category ||
+  data?.branchName ||
+      data?.items?.[0]?.category ||
+  branches?.find((b) => b.id === (data?.branchId || 'koltuk'))?.label ||
+  'Koltuk Yıkama';
+
+const discountAmt = Number(fin?.discountAmount ?? data?.discountAmount ?? 0);
+const discountRate = Number(data?.discountRate ?? data?.discountPercent ?? 0);
+const discountDetailLine =
+  discountAmt > 0
+    ? `💰 *Ara Toplam:* ${fin?.subtotal ?? data?.subtotal ?? 0} TL\n🏷️ *İndirim${discountRate > 0 ? ` (%${discountRate})` : fin?.discountLabel ? ` (${fin.discountLabel})` : ''}:* -${discountAmt} TL\n`
+    : '';
     if (type === 'appointment') {
       let tpl = appointmentTemplate;
       if (fin.discountAmount > 0 && !tpl.includes('[İndirim Detayı]') && !tpl.includes('[İndirim]')) {
@@ -1670,6 +1712,7 @@ const category =
       msg = tpl
         .replace(/\[Müşteri Adı\]/g, data.customerName)
         .replace(/\[Müşteri No\]/g, custId)
+        .replace(/\[Kategori\]/g, categoryText)
         .replace(/\[İş No\]/g, jobId)
         .replace(/\[Tarih\]/g, dateFormatted)
         .replace(/\[Saat\]/g, data.time || '10:00')
@@ -2120,6 +2163,7 @@ return (
   if (!activeBranchId) return null;
 
   return (
+    {portalBranchSelected && (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -2208,6 +2252,7 @@ return (
         </div>
       )}
     </div>
+      )}
   );
 })()}
           {activeSelectedList.length > 0 && (
@@ -2250,9 +2295,10 @@ return (
                 return;
               }
               const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
-              const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
-              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
-              window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
+const slotLine = `\n📅 Talep Edilen Gün/Saat: ${selectedSlotDate || 'Belirtilmedi'} - ${selectedSlotTime || 'Belirtilmedi'}`;
+const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}${slotLine}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
+window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
           >
@@ -2302,7 +2348,7 @@ return (
   const cleanCurrentUserName = getCleanDisplayName(currentUser.name);
   const roleDisplay = currentUser.role === 'admin' ? 'Yönetici' : 'Personel';
   const groupedServicesMap = services.reduce((acc, srv) => {
-    const cat = srv.category || 'Genel Alanlar';
+    const cat = srv.category || 'Koltuk Yıkama';
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(srv);
     return acc;
@@ -2602,13 +2648,7 @@ handleDeleteJob={handleDeleteJob}
                     services={services}
                     workers={workers}
       handleUpdateJobWorkersAndHakedis={handleUpdateJobWorkersAndHakedis}
-```[cite: 8]
-
-### Kısa Kontrol
-* Bu blok worker listesine ait olduğu için **admin** `activeTab === 'jobs'` bloğundaki `<ChronologicalJobCardItem` çağrısında da aynı 2 satırı eklemeyi unutmayın[cite: 3, 8].
-* `/>` ve `});` satırlarına dokunmayın[cite: 8].
-
-Sonra `ChronologicalJobCardItem` fonksiyonunun başına geçip `workers` ve `handleUpdateJobWorkersAndHakedis` parametrelerini ekleyelim[cite: 3].
+handleUpdateJobDiscount={handleUpdateJobDiscount}
                   />
                 );
               })}
@@ -2650,6 +2690,7 @@ handleDeleteJob={handleDeleteJob}
                     services={services}
                     workers={workers}
       handleUpdateJobWorkersAndHakedis={handleUpdateJobWorkersAndHakedis}
+                    handleUpdateJobDiscount={handleUpdateJobDiscount}
                   />
                 );
               })}
@@ -3419,8 +3460,15 @@ handleDeleteJob={handleDeleteJob}
     />
     <select id="newPromoBranchInput" className="border rounded-xl px-3 py-2 text-xs bg-white">
       <option value="all">Tüm İş Kolları</option>
-      <option value="koltuk">Koltuk Yıkama</option>
-      <option value="pet">Pet Taşıma</option>
+      {branches.map((br) => (
+        <option key={br.id} value={br.id}>{br.label}</option>
+      ))}
+      {Object.keys(groupedServicesMap || {}).map((cat) => (
+    <option key={`cat:${cat}`} value={`cat:${cat}`}>Grup: {cat}</option>
+  ))}
+      {(Array.isArray(categories) ? categories : []).filter((c) => !(groupedServicesMap && groupedServicesMap[c])).map((cat) => (
+  <option key={`cat-extra-${cat}`} value={`cat:${cat}`}>Grup: {cat}</option>
+))}
     </select>
     <button
       type="button"
@@ -3431,15 +3479,18 @@ handleDeleteJob={handleDeleteJob}
         const code = String(codeEl?.value || '').trim().toUpperCase();
         const discountPercent = Math.min(90, Math.max(1, Number(pctEl?.value || 0)));
         if (!code || !discountPercent) return;
-        const next = {
-          ...promoCodes,
-          [code]: {
-            discountPercent,
-            branchId: brEl?.value || 'all',
-            active: true,
-          },
-        };
+        const selectedScope = brEl?.value || 'all';
+    const next = {
+      ...promoCodes,
+      [code]: {
+        discountPercent,
+        branchId: selectedScope.startsWith('cat:') ? 'all' : selectedScope,
+        categoryScope: selectedScope.startsWith('cat:') ? selectedScope.slice(4) : null,
+        active: true,
+      },
+    };
         setPromoCodes(next);
+        if (brEl) brEl.value = 'all';
         localStorage.setItem('pevuno_promo_codes', JSON.stringify(next));
         if (typeof saveSupabaseData === 'function') saveSupabaseData('promo_codes', next);
         if (codeEl) codeEl.value = '';
@@ -3458,7 +3509,7 @@ handleDeleteJob={handleDeleteJob}
       >
         <span className="font-mono font-bold text-slate-900">{code}</span>
         <span className="text-emerald-700 font-bold">-%{cfg?.discountPercent || 0}</span>
-        <span className="text-slate-500">({cfg?.branchId || 'all'})</span>
+        <span className="text-slate-500">({cfg?.categoryScope ? `Grup: ${cfg.categoryScope}` : cfg?.branchId === 'all' ? 'Tüm İş Kolları' : (branches?.find((b) => b.id === cfg?.branchId)?.label || cfg?.branchId || 'all')})</span>
         <button
           type="button"
           onClick={() => {
@@ -3700,7 +3751,7 @@ const quoteItemsSummary =
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Grup / Kategori Seçin *</label>
                   {!showCustomCategoryInput ? (
                     <select 
-                      value={newService.category} 
+                      value={newService.category || ''} 
                       onChange={(e) => {
                         if (e.target.value === '__NEW__') {
                           setShowCustomCategoryInput(true);
@@ -3710,9 +3761,9 @@ const quoteItemsSummary =
                       }} 
                       className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
                     >
-                      {categories.map(cat => (
-                        <option key={cat} value={cat}>🏠 {cat}</option>
-                      ))}
+                      {Array.from(new Set([...(categories || []), ...Object.keys(groupedServicesMap || {})])).map((cat) => (
+  <option key={cat} value={cat}>🏠 {cat}</option>
+))}
                       <option value="__NEW__">➕ Yeni Grup Ekle...</option>
                     </select>
                   ) : (
@@ -3744,6 +3795,24 @@ const quoteItemsSummary =
                     <option value="takım">takım</option>
                     <option value="m²">m²</option>
                   </select>
+                  <label className="block text-[11px] font-bold text-slate-500 mt-2 mb-1">Fiyat Modu</label>
+<select
+  value={newService.pricingMode || (newService.unit === 'teklif' ? 'quote' : newService.unit === 'gün' ? 'daily' : 'unit')}
+  onChange={(e) => {
+    const mode = e.target.value;
+    setNewService((prev) => ({
+      ...prev,
+      pricingMode: mode,
+      unit: mode === 'quote' ? 'teklif' : mode === 'daily' ? 'gün' : (prev.unit === 'teklif' || prev.unit === 'gün' ? 'adet' : prev.unit),
+      price: mode === 'quote' ? 0 : prev.price,
+    }));
+  }}
+  className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
+>
+  <option value="unit">Birim / Adet</option>
+  <option value="daily">Günlük Bedel</option>
+  <option value="quote">Fiyat İsteyiniz (Teklif)</option>
+</select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Süre (Dakika) *</label>
@@ -3759,17 +3828,23 @@ const quoteItemsSummary =
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">MEVCUT HİZMET KATALOĞU (GRUPLANDIRILMIŞ)</h3>
                 
                 {Object.entries(groupedServicesMap).map(([catName, catSvcs]) => (
-                  <div key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-                    <h4 className="font-extrabold text-sm text-slate-900 border-b pb-2 flex items-center space-x-2">
-                      <span>🏠 {catName}</span>
-                      <span className="text-xs text-slate-400 font-normal">({catSvcs.length} Hizmet)</span>
-                    </h4>
+                  <details key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+                    <summary className="cursor-pointer font-extrabold text-sm text-slate-900 flex items-center justify-between list-none">
+  <span>🏠 {catName}</span>
+  <span className="text-xs text-slate-400 font-normal">{catSvcs.length} Hizmet</span>
+</summary>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {catSvcs.map((srv) => (
                         <div key={srv.id} className="bg-white border border-slate-200 p-3.5 rounded-xl shadow-sm flex items-center justify-between">
                           <div>
                             <div className="font-bold text-xs text-slate-900">{srv.name}</div>
-                            <div className="text-xs text-emerald-600 font-extrabold mt-0.5">{srv.price} TL / {srv.unit}</div>
+                            {srv.pricingMode === 'quote' || srv.unit === 'teklif' ? (
+  <span className="text-xs text-amber-700 font-extrabold mt-0.5 block">Fiyat İsteyiniz</span>
+) : (
+  <div className="text-xs text-emerald-600 font-extrabold mt-0.5">
+    {srv.price} TL / {srv.pricingMode === 'daily' ? 'gün' : srv.unit}
+  </div>
+)}
                             <div className="text-[11px] text-purple-700 font-bold mt-0.5">⏱️ Süre: {srv.durationMinutes || 30} dk</div>
                           </div>
                           <div className="flex items-center space-x-1 shrink-0">
@@ -3777,7 +3852,7 @@ const quoteItemsSummary =
                               type="button"
                               onClick={() => { 
                                 setEditingServiceId(srv.id); 
-                                setNewService({ category: srv.category || categories[0], name: srv.name, price: srv.price, unit: srv.unit || 'adet', durationMinutes: srv.durationMinutes || 30 }); 
+                                setNewService({ category: srv.category || categories[0], name: srv.name, price: srv.price, unit: srv.unit || 'adet', pricingMode: srv.pricingMode || (srv.unit === 'teklif' ? 'quote' : srv.unit === 'gün' ? 'daily' : 'unit'), durationMinutes: srv.durationMinutes || 30 });
                               }} 
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-100"
                             >
@@ -3795,7 +3870,7 @@ const quoteItemsSummary =
                       ))}
                     </div>
                   </div>
-                ))}
+                </details>
               </div>
             </div>
           </div>
@@ -3811,11 +3886,19 @@ const quoteItemsSummary =
     </div>
 
   {currentUser?.role === 'admin' && (
-        <div className="flex items-center gap-2 text-xs text-slate-600 font-semibold">
-          <span>Slot kapasitesi (0–99): saat kutularından yönetilir</span>
-        </div>
-      )}
+  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 font-semibold">
+    <select
+      value={activeBranchId || 'koltuk'}
+      onChange={(e) => setActiveBranchId(e.target.value)}
+      className="border rounded-xl px-2.5 py-1.5 bg-white text-slate-800 font-bold"
+    >
+      {branches.map((br) => (
+        <option key={br.id} value={br.id}>{br.label}</option>
+      ))}
+    </select>
+    <span>Slot kapasitesi (0-99): saat kutularından yönetilir</span>
   </div>
+)}
 
   {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
   <div className="space-y-2">
@@ -4382,10 +4465,11 @@ function Rolling14DayCalendar({
     </div>
   );
 }
-function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [], workers = [], handleUpdateJobWorkersAndHakedis }) {
+function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [], workers = [], handleUpdateJobWorkersAndHakedis, handleUpdateJobDiscount }) {
   const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editCrewOpen, setEditCrewOpen] = useState(false);
+        const [discountInput, setDiscountInput] = useState(job.discountAmount || '');
   const [draftCrew, setDraftCrew] = useState(job.workerHakedisDetails || []);
   useEffect(() => {
     if (job.paymentDetails && job.paymentDetails.length > 0) {
@@ -4413,7 +4497,12 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
   const googleMapsUrl = mapLinks.google;
   const yandexMapsUrl = mapLinks.yandex;
   const fin = getJobFinancialBreakdown(job);
-
+const jobCategoryLabel = typeof normalizeCategoryName === 'function'
+  ? normalizeCategoryName(job)
+  : (job?.category || job?.branchName || 'Koltuk Yıkama');
+const jobTotals = typeof computeJobTotals === 'function'
+  ? computeJobTotals(job)
+  : { netTotal: fin?.totalAmount || 0 };
   const onSaveClick = async (isCompleted) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
@@ -4582,6 +4671,50 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
           {job.includeKdv && fin.kdvAmount > 0 && (
             <div className="text-blue-600">KDV (%20): <span className="font-bold">+{fin.kdvAmount} TL</span></div>
           )}
+          {currentUser.role === 'admin' && (
+  <div className="space-y-1.5 pt-1.5 border-t border-slate-200">
+  <div className="flex items-center justify-between gap-2">
+    <span className="text-[11px] font-bold text-rose-700">Özel İndirim (TL):</span>
+    <div className="flex items-center gap-1.5">
+      <input type="number" min="0" value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} placeholder="Örn: 500" className="w-24 border rounded-lg px-2 py-1 text-xs font-bold bg-white text-rose-700" />
+      <button type="button" onClick={() => handleUpdateJobDiscount?.(job.id, discountInput)} className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Uygula</button>
+    </div>
+  </div>
+  <div className="flex flex-wrap items-center gap-1.5 text-[11px] bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
+  <span className="font-bold text-amber-900">Ürün İndirimi:</span>
+  <select
+    id={`item-disc-mode-${job.id}`}
+    defaultValue="amount"
+    className="border rounded px-1.5 py-0.5 bg-white text-slate-800 font-semibold"
+  >
+    <option value="amount">TL</option>
+    <option value="percent">%</option>
+  </select>
+  <input
+    id={`item-disc-val-${job.id}`}
+    type="number"
+    min="0"
+    placeholder="Örn: 500"
+    className="w-20 border rounded px-2 py-0.5 bg-white text-rose-700 font-bold"
+  />
+  <button
+    type="button"
+    onClick={() => {
+      const mode = document.getElementById(`item-disc-mode-${job.id}`)?.value || 'amount';
+      const raw = Number(document.getElementById(`item-disc-val-${job.id}`)?.value || 0);
+      if (!raw || raw < 0) return;
+      const base = Number(fin?.totalAmount || job.totalAmount || 0);
+      const tlDiscount = mode === 'percent' ? Math.round((base * raw) / 100) : raw;
+      if (typeof handleUpdateJobDiscount === 'function') {
+        handleUpdateJobDiscount(job.id, tlDiscount);
+      }
+    }}
+    className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold"
+  >
+    İndirimi İşle
+  </button>
+</div>
+)}
           <div className="text-emerald-700 font-black">Net Toplam: {fin.totalAmount} TL</div>
         </div>
       </div>
@@ -4614,6 +4747,57 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
                 </button>
               ))}
             </div>
+            <div className="pt-2 border-t border-purple-200 flex flex-wrap items-center gap-2">
+  <select
+    id={`add-worker-${job.id}`}
+    defaultValue=""
+    className="border rounded-lg px-2 py-1 text-xs bg-white text-slate-800"
+  >
+    <option value="" disabled>+ Personel Seç</option>
+    {(workers || []).map((w) => (
+  <option key={w.id || w.name} value={w.name}>{w.name}</option>
+))}
+      <option key={name} value={name}>{name}</option>
+    ))}
+  </select>
+  <button
+    type="button"
+    onClick={() => {
+      const el = document.getElementById(`add-worker-${job.id}`);
+      const name = el?.value;
+      if (!name) return;
+      const nextWorkers = Array.from(new Set([...(job.assignedWorkers || []), name]));
+      if (typeof handleUpdateJobCrew === 'function') {
+        handleUpdateJobCrew(job.id, nextWorkers);
+      } else {
+        setDraftCrew(nextWorkers.map((w) => {
+          const existing = (job.workerHakedisDetails || []).find((d) => d.workerName === w);
+          return existing || { workerName: w, amount: 0 };
+        }));
+      }
+    }}
+    className="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold px-2.5 py-1 rounded-lg"
+  >
+    Ekle
+  </button>
+  {job.assignedWorkers.map((wName) => (
+    <button
+      key={`rm-${wName}`}
+      type="button"
+      onClick={() => {
+        const nextWorkers = (job.assignedWorkers || []).filter((x) => x !== wName);
+        if (typeof handleUpdateJobCrew === 'function') {
+          handleUpdateJobCrew(job.id, nextWorkers);
+        } else {
+          setDraftCrew((job.workerHakedisDetails || []).filter((d) => d.workerName !== wName));
+        }
+      }}
+      className="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold px-2 py-1 rounded-lg"
+    >
+      {wName} ×
+    </button>
+  ))}
+</div>
           </div>
         )}
         {currentUser.role === 'admin' && (
