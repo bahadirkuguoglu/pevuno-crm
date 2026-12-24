@@ -3062,7 +3062,7 @@ handleDeleteJob={handleDeleteJob}
                     <div>
                       <h4 className="font-bold text-slate-800 text-sm">{getCleanDisplayName(w.name)} ({w.role === 'admin' ? 'Yönetici' : 'Saha'})</h4>
                       <p className="text-xs text-slate-500 font-mono">Kullanıcı Adı: <strong>{w.username}</strong> | Şifre: <strong className="text-emerald-700">{w.pin}</strong> | Tel: <strong className="text-blue-600">{w.phone || 'Girilmedi'}</strong></p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {(() => { const list = Array.isArray(w.branchIds) ? w.branchIds : Array.isArray(w.branch_ids) ? w.branch_ids : []; return list.length > 0 ? list.join(', ') : 'Tüm Branşlar'; })()}</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {(() => { const list = Array.isArray(w.branchIds) ? w.branchIds : Array.isArray(w.branch_ids) ? w.branch_ids : []; if (!list.length) return 'Tüm Branşlar'; return list.map(id => { const found = Array.isArray(branches) ? branches.find(b => b.id === id) : null; return (found?.label || found?.name || id).trim(); }).join(', '); })()}</p>
                     </div>
                     <div className="flex items-center space-x-2">
                      <button type="button" onClick={() => { setEditingWorkerId(w.id); setNewWorkerUsername(w.username || ''); setNewWorkerName(w.name || ''); setNewWorkerPin(w.pin || ''); setNewWorkerPhone(w.phone || ''); setNewWorkerRole(w.role || 'worker'); setNewWorkerBranches(Array.isArray(w.branchIds) ? w.branchIds : []); }} className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1">
