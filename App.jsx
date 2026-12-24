@@ -456,7 +456,8 @@ const pickAvailableWorkersForJob = ({
   slotTime,
   requiredMinutes,
   branchId,
-  bookedRanges = []
+  bookedRanges = [],
+  overrideCapacity = null
 ) => {
   if (isDayBlockedForBranch(dateIso, branchId, manualBlockedDays)) return false;
 
@@ -471,7 +472,7 @@ const pickAvailableWorkersForJob = ({
     if (manualBlockedSlots.includes(`${dateIso}|${DAY_30MIN_SLOTS[i]}`)) return false;
   }
 
-  const capacity = getBranchCapacity(branchId);
+  const capacity = Math.max(1, Number(overrideCapacity ?? getBranchCapacity(branchId)) || 1);
 
   for (let i = startIdx; i < startIdx + neededSlots; i++) {
     const sliceStart = slotToMinutes(DAY_30MIN_SLOTS[i]);
@@ -479,7 +480,7 @@ const pickAvailableWorkersForJob = ({
     const overlappingJobs = bookedRanges.filter(
       (r) =>
         r.date === dateIso &&
-        (r.branchId || 'koltuk') === (branchId || 'koltuk') &&
+        (r.branchId || r.branch_id || r.branch || 'koltuk') === (branchId || 'koltuk')
         sliceStart < r.endMin &&
         sliceEnd > r.startMin
     ).length;
@@ -2029,7 +2030,7 @@ return (
         date: j.date,
         startMin,
         endMin: startMin + dur,
-        branchId: j.branchId || j.branch || 'koltuk',
+        branchId: j.branchId || j.branch_id || j.branch || '',
       };
     });
 
@@ -2097,8 +2098,9 @@ return (
   activeDayIso,
   slot,
   baseDuration > 0 ? effectiveDuration : 30,
-  activeBranchId || 'koltuk',
-  bookedRanges
+  activeBranchId,
+  bookedRanges,
+  branchCapacityMap?.[activeBranchId] || 1
 );
             const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
 
