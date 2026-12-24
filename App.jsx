@@ -2163,6 +2163,7 @@ return (
   if (!activeBranchId) return null;
 
   return (
+    <>
     {portalBranchSelected && (
     <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
