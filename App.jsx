@@ -289,6 +289,13 @@ const buildOrderCancelWhatsAppUrl = (job) => {
     'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı olabiliriz. PEVUNO SOLUTION',
   ].join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+const calcDurationMin = (baseMinutes, crewCount) => {
+  const crew = Math.max(1, Number(crewCount) || 1);
+  const base = Math.max(0, Number(baseMinutes) || 0);
+  const setup = Math.min(30, base);
+  const work = Math.max(0, base - setup);
+  const raw = setup + work / Math.pow(crew, 0.8);
+  return Math.max(60, Math.ceil(raw / 30) * 30);
 };
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -343,8 +350,8 @@ const setBranchCapacity = (branchId, count) => {
   localStorage.setItem('pevuno_branch_capacities', JSON.stringify(next));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('branch_capacities', next);
 };
-  const getSlotCapacity = (slotCapacities, dateKey, slotKey) => {
-  const val = Number(slotCapacities?.[dateKey]?.[slotKey] ?? 1);
+  const getSlotCapacity = (slotCapacities, dateKey, slotKey, branchKey = 'koltuk') => {
+  const val = Number(slotCapacities?.[`${branchKey}__${dateKey}`]?.[slotKey] ?? slotCapacities?.[dateKey]?.[slotKey] ?? 1);
   return Number.isFinite(val) ? Math.max(0, Math.min(99, Math.floor(val))) : 1;
 };
 const [slotCapacities, setSlotCapacities] = useState(() => {
@@ -355,22 +362,16 @@ const [slotCapacities, setSlotCapacities] = useState(() => {
   }
 });
 
-const setSlotCapacity = (dateKey, slotKey, count) => {
+const setSlotCapacity = (dateKey, slotKey, count, branchKey = 'koltuk') => {
   const safe = Math.max(0, Math.min(99, Math.floor(Number(count) || 0)));
   setSlotCapacities((prev) => {
-    const nextDay = { ...(prev?.[dateKey] || {}), [slotKey]: safe };
-    const next = { ...prev, [dateKey]: nextDay };
+    const dayKey = `${branchKey}__${dateKey}`;
+    const nextDay = { ...(prev?.[dayKey] || {}), [slotKey]: safe };
+    const next = { ...prev, [dayKey]: nextDay };
     localStorage.setItem('pevuno_slot_capacities', JSON.stringify(next));
     if (typeof saveSupabaseData === 'function') saveSupabaseData('slot_capacities', next);
     return next;
   });
-};
-const calcDurationMin = (baseMinutes, crewCount) => {
-  const crew = Math.max(1, Number(crewCount) || 1);
-  const setup = Math.min(30, baseMinutes);
-  const work = Math.max(0, baseMinutes - setup);
-  const raw = setup + work / Math.pow(crew, 0.8);
-  return Math.max(60, Math.ceil(raw / 30) * 30);
 };
   const [promoCodes, setPromoCodes] = useState(() => {
   try {
@@ -2113,7 +2114,7 @@ return (
 
       {/* Pazartesi bazlı 14 gün */}
       <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
-        {days14.map((d) => {
+        {days14.filter((d) => d && d.iso).map((d) => {
           const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
           const isCurrent = activeDayIso === d.iso;
           return (
@@ -2166,14 +2167,14 @@ return (
       {/* 30 dakikalık slotlar */}
       {activeDayIso && (
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
-          {DAY_30MIN_SLOTS.map((slot) => {
+          {DAY_30MIN_SLOTS.filter(Boolean).map((slot) => {
            const fits = canFitSlotForBranch(
   activeDayIso,
   slot,
   baseDuration > 0 ? effectiveDuration : 30,
   activeBranchId,
   bookedRanges,
-  getSlotCapacity(slotCapacities, activeDayIso, slot)
+  getSlotCapacity(slotCapacities, activeDayIso, slot, activeBranchId)
 );
             const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
 
