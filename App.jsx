@@ -1661,7 +1661,7 @@ return (
       type="text"
       value={promoCodeInput}
       onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
-      placeholder="Örn: YASAMKENT15"
+      placeholder="Örn: Sample15"
       className="flex-1 border rounded-xl px-3 py-2 text-xs font-mono bg-white"
     />
     <button
