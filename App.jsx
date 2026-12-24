@@ -3071,6 +3071,7 @@ handleDeleteJob={handleDeleteJob}
         ))}
       </div>
     </div>
+            )}
           <div className="space-y-8 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
