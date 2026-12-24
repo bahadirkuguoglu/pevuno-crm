@@ -238,7 +238,11 @@ const formatWhatsAppPhone = (rawPhone = '') => {
 const buildOrderUpdateWhatsAppUrl = (job, totals) => {
   const phone = formatWhatsAppPhone(job?.phone);
   const lines = (job?.items || [])
-    .map((it) => `- ${it.name} x${it.qty}`)
+    .map((it) => {
+      const itemName = it?.name || it?.serviceName || 'Hizmet';
+      const qty = Number(it?.qty) || 1;
+      return `- ${itemName} x${qty}`;
+    })
     .join('\n');
   const text = [
     `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
