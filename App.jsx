@@ -289,6 +289,7 @@ const buildOrderCancelWhatsAppUrl = (job) => {
     'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı olabiliriz. PEVUNO SOLUTION',
   ].join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  };
 const calcDurationMin = (baseMinutes, crewCount) => {
   const crew = Math.max(1, Number(crewCount) || 1);
   const base = Math.max(0, Number(baseMinutes) || 0);
