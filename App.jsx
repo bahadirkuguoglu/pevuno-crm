@@ -3812,7 +3812,7 @@ const quoteItemsSummary =
 
   {currentUser?.role === 'admin' && (
         <div className="flex items-center gap-2 text-xs text-slate-600 font-semibold">
-          <span>Slot kapasitesi (0–3): saat kutularından yönetilir</span>
+          <span>Slot kapasitesi (0–99): saat kutularından yönetilir</span>
         </div>
       )}
   </div>
