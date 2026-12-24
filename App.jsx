@@ -974,8 +974,24 @@ const toIsoDateKey = (dateInput) => {
     }
     const cleanUser = newWorkerUsername.trim().toLowerCase();
     const cleanName = newWorkerName.replace(/\s*\(Yönetici\)/gi, '').replace(/\s*\(Personel\)/gi, '').trim();
+    const selectedBranches = Array.isArray(newWorkerBranches) ? newWorkerBranches : [];
+
     if (editingWorkerId) {
-      await updateWorkers(workers.map(w => w.id === editingWorkerId ? { ...w, username: cleanUser, name: cleanName, pin: newWorkerPin, role: newWorkerRole, phone: newWorkerPhone } : w));
+      await updateWorkers(
+        workers.map(w =>
+          w.id === editingWorkerId
+            ? {
+                ...w,
+                username: cleanUser,
+                name: cleanName,
+                pin: newWorkerPin,
+                role: newWorkerRole,
+                phone: newWorkerPhone,
+                branchIds: selectedBranches
+              }
+            : w
+        )
+      );
       setEditingWorkerId(null);
       alert('Kullanıcı bilgileri güncellendi!');
     } else {
@@ -983,11 +999,24 @@ const toIsoDateKey = (dateInput) => {
         alert('Bu kullanıcı adı zaten kullanılıyor!');
         return;
       }
-      const newWObj = { id: `usr-${Date.now()}`, username: cleanUser, name: cleanName, pin: newWorkerPin, role: newWorkerRole, phone: newWorkerPhone };
+      const newWObj = {
+        id: `usr-${Date.now()}`,
+        username: cleanUser,
+        name: cleanName,
+        pin: newWorkerPin,
+        role: newWorkerRole,
+        phone: newWorkerPhone,
+        branchIds: selectedBranches
+      };
       await updateWorkers([...workers, newWObj]);
       alert('Kullanıcı başarıyla eklendi!');
     }
-    setNewWorkerUsername(''); setNewWorkerName(''); setNewWorkerPin(''); setNewWorkerPhone(''); setNewWorkerRole('worker');
+    setNewWorkerUsername('');
+    setNewWorkerName('');
+    setNewWorkerPin('');
+    setNewWorkerPhone('');
+    setNewWorkerRole('worker');
+    setNewWorkerBranches([]);
   };
 
   const handleDeleteWorker = async (workerId) => {
@@ -3023,7 +3052,7 @@ handleDeleteJob={handleDeleteJob}
                     {editingWorkerId ? 'Kullanıcıyı Güncelle 🔄' : 'Yeni Kullanıcıyı Kaydet 🚀'}
                   </button>
                   {editingWorkerId && (
-                    <button type="button" onClick={() => { setEditingWorkerId(null); setNewWorkerUsername(''); setNewWorkerName(''); setNewWorkerPin(''); setNewWorkerPhone(''); }} className="bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold">İptal</button>
+                    <button type="button" onClick={() => { setEditingWorkerId(null); setNewWorkerUsername(''); setNewWorkerName(''); setNewWorkerPin(''); setNewWorkerPhone(''); setNewWorkerBranches([]); }} className="bg-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold">İptal</button>
                   )}
                 </div>
     </form>
@@ -3033,7 +3062,7 @@ handleDeleteJob={handleDeleteJob}
                     <div>
                       <h4 className="font-bold text-slate-800 text-sm">{getCleanDisplayName(w.name)} ({w.role === 'admin' ? 'Yönetici' : 'Saha'})</h4>
                       <p className="text-xs text-slate-500 font-mono">Kullanıcı Adı: <strong>{w.username}</strong> | Şifre: <strong className="text-emerald-700">{w.pin}</strong> | Tel: <strong className="text-blue-600">{w.phone || 'Girilmedi'}</strong></p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {Array.isArray(w.branchIds) && w.branchIds.length > 0 ? w.branchIds.join(', ') : 'Tüm Branşlar'}</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {(() => { const list = Array.isArray(w.branchIds) ? w.branchIds : Array.isArray(w.branch_ids) ? w.branch_ids : []; return list.length > 0 ? list.join(', ') : 'Tüm Branşlar'; })()}</p>
                     </div>
                     <div className="flex items-center space-x-2">
                      <button type="button" onClick={() => { setEditingWorkerId(w.id); setNewWorkerUsername(w.username || ''); setNewWorkerName(w.name || ''); setNewWorkerPin(w.pin || ''); setNewWorkerPhone(w.phone || ''); setNewWorkerRole(w.role || 'worker'); setNewWorkerBranches(Array.isArray(w.branchIds) ? w.branchIds : []); }} className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1">
