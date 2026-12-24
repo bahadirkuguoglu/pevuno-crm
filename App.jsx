@@ -2780,36 +2780,84 @@ handleDeleteJob={handleDeleteJob}
                   </div>
                 )}
               </div>
-              
+<div className="space-y-4">
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">MEVCUT HİZMET KATALOĞU (GRUPLANDIRILMIŞ)</h3>
+
+                {Object.entries(groupedServicesMap).map(([catName, catSvcs]) => (
+                  <div key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+                    <h4 className="font-extrabold text-sm text-slate-900 border-b pb-2 flex items-center space-x-2">
+                      <span>🏠 {catName}</span>
+                      <span className="text-xs text-slate-400 font-normal">({catSvcs.length} Hizmet)</span>
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {catSvcs.map((srv) => (
+                        <div key={srv.id} className="bg-white border border-slate-200 p-3.5 rounded-xl shadow-sm flex items-center justify-between">
+                          <div>
+                            <div className="font-bold text-xs text-slate-900">{srv.name}</div>
+                            <div className="text-xs text-emerald-600 font-extrabold mt-0.5">{srv.price} TL / {srv.unit}</div>
+                            <div className="text-[11px] text-purple-700 font-bold mt-0.5">⏱️ Süre: {srv.durationMinutes || 30} dk</div>
+                          </div>
+                          <div className="flex items-center space-x-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingServiceId(srv.id);
+                                setNewService({
+                                  category: srv.category || categories[0],
+                                  name: srv.name,
+                                  price: srv.price,
+                                  unit: srv.unit || 'adet',
+                                  durationMinutes: srv.durationMinutes || 30,
+                                });
+                              }}
+                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-100"
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateServices(services.filter((s) => s.id !== srv.id))}
+                              className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg border border-rose-100"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
               <form onSubmit={handleAddOrUpdateService} className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Grup / Kategori Seçin *</label>
                   {!showCustomCategoryInput ? (
-                    <select 
-                      value={newService.category} 
+                    <select
+                      value={newService.category}
                       onChange={(e) => {
                         if (e.target.value === '__NEW__') {
                           setShowCustomCategoryInput(true);
                         } else {
                           setNewService({ ...newService, category: e.target.value });
                         }
-                      }} 
+                      }}
                       className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
                     >
-                      {categories.map(cat => (
+                      {categories.map((cat) => (
                         <option key={cat} value={cat}>🏠 {cat}</option>
                       ))}
                       <option value="__NEW__">➕ Yeni Grup Ekle...</option>
                     </select>
                   ) : (
                     <div className="flex gap-1">
-                      <input 
-                        type="text" 
-                        required 
-                        placeholder="Yeni Grup Adı (örn: Balkon)" 
-                        value={newCategoryCustomInput} 
-                        onChange={(e) => setNewCategoryCustomInput(e.target.value)} 
-                        className="w-full border rounded-xl px-3 py-2 text-sm bg-white" 
+                      <input
+                        type="text"
+                        required
+                        placeholder="Yeni Grup Adı (örn: Balkon)"
+                        value={newCategoryCustomInput}
+                        onChange={(e) => setNewCategoryCustomInput(e.target.value)}
+                        className="w-full border rounded-xl px-3 py-2 text-sm bg-white"
                       />
                       <button type="button" onClick={() => setShowCustomCategoryInput(false)} className="bg-slate-200 text-slate-700 px-2.5 rounded-xl text-xs font-bold">✕</button>
                     </div>
@@ -2841,48 +2889,6 @@ handleDeleteJob={handleDeleteJob}
                   </button>
                 </div>
               </form>
-              <div className="space-y-4">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">MEVCUT HİZMET KATALOĞU (GRUPLANDIRILMIŞ)</h3>
-                
-                {Object.entries(groupedServicesMap).map(([catName, catSvcs]) => (
-                  <div key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-                    <h4 className="font-extrabold text-sm text-slate-900 border-b pb-2 flex items-center space-x-2">
-                      <span>🏠 {catName}</span>
-                      <span className="text-xs text-slate-400 font-normal">({catSvcs.length} Hizmet)</span>
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {catSvcs.map((srv) => (
-                        <div key={srv.id} className="bg-white border border-slate-200 p-3.5 rounded-xl shadow-sm flex items-center justify-between">
-                          <div>
-                            <div className="font-bold text-xs text-slate-900">{srv.name}</div>
-                            <div className="text-xs text-emerald-600 font-extrabold mt-0.5">{srv.price} TL / {srv.unit}</div>
-                            <div className="text-[11px] text-purple-700 font-bold mt-0.5">⏱️ Süre: {srv.durationMinutes || 30} dk</div>
-                          </div>
-                          <div className="flex items-center space-x-1 shrink-0">
-                            <button 
-                              type="button"
-                              onClick={() => { 
-                                setEditingServiceId(srv.id); 
-                                setNewService({ category: srv.category || categories[0], name: srv.name, price: srv.price, unit: srv.unit || 'adet', durationMinutes: srv.durationMinutes || 30 }); 
-                              }} 
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-100"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button 
-                              type="button"
-                              onClick={() => updateServices(services.filter(s => s.id !== srv.id))} 
-                              className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg border border-rose-100"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         )}
@@ -2924,7 +2930,7 @@ handleDeleteJob={handleDeleteJob}
         return (
           <div
             key={day.iso}
-className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
+            className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
           >
             <button
               type="button"
@@ -2964,7 +2970,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
               type="button"
               onClick={() => toggleManualSlotBlock(selectedSlotDate, slot)}
               className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
-             title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
+              title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
             >
               {slot} {approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
             </button>
@@ -2976,52 +2982,51 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
 
   {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
   {currentUser?.role !== 'admin' && (
-  <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
-    <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-      <input
-        type="date"
-        value={staffReqDate}
-        onChange={(e) => setStaffReqDate(e.target.value)}
-        className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
-        required
-      />
-      <input
-        type="text"
-        placeholder="Not (ör. Öğleden sonra müsaitim)"
-        value={staffReqNote}
-        onChange={(e) => setStaffReqNote(e.target.value)}
-        className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
-      />
-    </div>
-    <div className="flex flex-wrap gap-1">
-      {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
-        const active = staffReqSlots.includes(slot);
-        return (
-          <button
-            key={slot}
-            type="button"
-            onClick={() =>
-              setStaffReqSlots((prev) =>
-                prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
-              )
-            }
-           className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
-          >
-            {slot}
-          </button>
-        );
-      })}
-    </div>
-    <button
-      type="submit"
-      className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-    >
-      Müsaitlik Talebi Gönder
-    </button>
-  </form>
-    )}
-
+    <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
+      <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input
+          type="date"
+          value={staffReqDate}
+          onChange={(e) => setStaffReqDate(e.target.value)}
+          className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
+          required
+        />
+        <input
+          type="text"
+          placeholder="Not (ör. Öğleden sonra müsaitim)"
+          value={staffReqNote}
+          onChange={(e) => setStaffReqNote(e.target.value)}
+          className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
+        />
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
+          const active = staffReqSlots.includes(slot);
+          return (
+            <button
+              key={slot}
+              type="button"
+              onClick={() =>
+                setStaffReqSlots((prev) =>
+                  prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
+                )
+              }
+              className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
+            >
+              {slot}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="submit"
+        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+      >
+        Müsaitlik Talebi Gönder
+      </button>
+    </form>
+  )}
   {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
   {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
     <div className="space-y-2 border-t pt-3">
