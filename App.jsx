@@ -480,7 +480,7 @@ const pickAvailableWorkersForJob = ({
     const overlappingJobs = bookedRanges.filter(
       (r) =>
         r.date === dateIso &&
-        (r.branchId || r.branch_id || r.branch || 'koltuk') === (branchId || 'koltuk')
+        (r.branchId || r.branch_id || r.branch || 'koltuk') === (branchId || 'koltuk') &&
         sliceStart < r.endMin &&
         sliceEnd > r.startMin
     ).length;
