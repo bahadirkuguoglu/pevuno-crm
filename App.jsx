@@ -100,7 +100,7 @@ const DEFAULT_KVKK_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*)
 
 const DEFAULT_REMINDER_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nPevuno Solution ailesi olarak son profesyonel temizlik hizmetimizin üzerinden yaklaşık 6 ay geçtiğini fark ettik. Evinizde/iş yerinizde hijyeni tazelemek ve periyodik bakım randevusu oluşturmak ister misiniz? 🧼✨\nSağlıklı günler dileriz!`;
 
-const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* profesyonel temizlik randevunuz başarıyla oluşturulmuştur! 🧼\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz! 🌿`;
+const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* [Kategori] randevunuz başarıyla oluşturulmuştur!\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz!`;
 
 const DEFAULT_ON_THE_WAY_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n🚗 *PEVUNO SOLUTION* ekibimiz (*[Ekip]*) adresinize doğru yola çıkmıştır.\n📋 *İş No:* [İş No]\n📍 *Adres:* [Adres]\n\nGörüşmek üzere! 🧼✨`;
 
@@ -217,13 +217,23 @@ const calculateUpdatedJobTotals = (job, nextItems) => {
     (sum, item) => sum + ((Number(item.qty) || 0) * (Number(item.durationMinutes) || 0)),
     0
   );
-
+  const crewCount = Math.max(1, Number(job?.crewCount || job?.assignedStaffIds?.length || 1));
+const adjustedDurationMinutes = calcDurationMin(estimatedDurationMinutes, crewCount);
+  const hakedisRate = Math.max(0, Number(job?.hakedisRate ?? 0));
+const hakedisAmount = Number(((totalAmount * hakedisRate) / 100).toFixed(2));
+const perCrewHakedis = Number((hakedisAmount / crewCount).toFixed(2));
+  
   return {
     subtotal,
     discountAmount,
     kdvAmount,
     totalAmount,
     estimatedDurationMinutes,
+    crewCount,
+hakedisRate,
+hakedisAmount,
+perCrewHakedis,
+    adjustedDurationMinutes,
   };
 };
 const formatWhatsAppPhone = (rawPhone = '') => {
@@ -244,23 +254,38 @@ const buildOrderUpdateWhatsAppUrl = (job, totals) => {
       return `- ${itemName} x${qty}`;
     })
     .join('\n');
-  const text = [
-    `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
-    `#${job?.id} numaralı randevu/siparişiniz güncellenmiştir.`,
-    lines ? `Kalemler:\n${lines}` : '',
-    `Tahmini Süre: ${totals.estimatedDurationMinutes} dk`,
-    `Net Tutar: ${totals.totalAmount} TL`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const categoryLabel =
+  job?.categoryName ||
+  job?.category ||
+  job?.serviceCategory ||
+  job?.branchName ||
+  job?.items?.[0]?.category ||
+  'Hizmet';
+
+const text = [
+  `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
+  `#${job?.id} numaralı ${categoryLabel} randevunuz/siparişiniz güncellenmiştir.`,
+  lines ? `Kalemler:\n${lines}` : '',
+  `Tahmini Süre: ${totals.adjustedDurationMinutes ?? totals.estimatedDurationMinutes} dk`,
+  `Net Tutar: ${totals.totalAmount} TL`,
+]
+  .filter(Boolean)
+  .join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 };
 
 const buildOrderCancelWhatsAppUrl = (job) => {
   const phone = formatWhatsAppPhone(job?.phone);
+  const categoryLabel =
+    job?.categoryName ||
+    job?.category ||
+    job?.serviceCategory ||
+    job?.branchName ||
+    job?.items?.[0]?.category ||
+    'Hizmet';
   const text = [
     `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
-    `#${job?.id} numaralı randevunuzun iptal edildiğini bilgilerinize sunarız.`,
+    `#${job?.id} numaralı ${categoryLabel} randevunuzun iptal edildiğini bilgilerinize sunarız.`,
     'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı olabiliriz. PEVUNO SOLUTION',
   ].join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
@@ -317,6 +342,35 @@ const setBranchCapacity = (branchId, count) => {
   setBranchCapacities(next);
   localStorage.setItem('pevuno_branch_capacities', JSON.stringify(next));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('branch_capacities', next);
+};
+  const getSlotCapacity = (slotCapacities, dateKey, slotKey) => {
+  const val = Number(slotCapacities?.[dateKey]?.[slotKey] ?? 1);
+  return Number.isFinite(val) ? Math.max(0, Math.min(99, Math.floor(val))) : 1;
+};
+const [slotCapacities, setSlotCapacities] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem('pevuno_slot_capacities') || '{}');
+  } catch {
+    return {};
+  }
+});
+
+const setSlotCapacity = (dateKey, slotKey, count) => {
+  const safe = Math.max(0, Math.min(99, Math.floor(Number(count) || 0)));
+  setSlotCapacities((prev) => {
+    const nextDay = { ...(prev?.[dateKey] || {}), [slotKey]: safe };
+    const next = { ...prev, [dateKey]: nextDay };
+    localStorage.setItem('pevuno_slot_capacities', JSON.stringify(next));
+    if (typeof saveSupabaseData === 'function') saveSupabaseData('slot_capacities', next);
+    return next;
+  });
+};
+const calcDurationMin = (baseMinutes, crewCount) => {
+  const crew = Math.max(1, Number(crewCount) || 1);
+  const setup = Math.min(30, baseMinutes);
+  const work = Math.max(0, baseMinutes - setup);
+  const raw = setup + work / Math.pow(crew, 0.8);
+  return Math.max(60, Math.ceil(raw / 30) * 30);
 };
   const [promoCodes, setPromoCodes] = useState(() => {
   try {
@@ -2088,6 +2142,25 @@ return (
             </button>
           );
         })}
+        <div className="grid grid-cols-2 gap-2 pt-2">
+  <input
+    type="number"
+    min="1"
+    max="20"
+    placeholder="Ekip sayısı"
+    onChange={(e) => setDraftJob((p) => ({ ...(p || {}), crewCount: Math.max(1, Number(e.target.value) || 1) }))}
+    className="rounded border px-2 py-1 text-xs"
+  />
+  <input
+    type="number"
+    min="0"
+    max="100"
+    step="0.5"
+    placeholder="Hakediş %"
+    onChange={(e) => setDraftJob((p) => ({ ...(p || {}), hakedisRate: Math.max(0, Number(e.target.value) || 0) }))}
+    className="rounded border px-2 py-1 text-xs"
+  />
+</div>
       </div>
 
       {/* 30 dakikalık slotlar */}
@@ -2100,7 +2173,7 @@ return (
   baseDuration > 0 ? effectiveDuration : 30,
   activeBranchId,
   bookedRanges,
-  branchCapacityMap?.[activeBranchId] || 1
+  getSlotCapacity(slotCapacities, activeDayIso, slot)
 );
             const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
 
@@ -3720,21 +3793,10 @@ const quoteItemsSummary =
     </div>
 
   {currentUser?.role === 'admin' && (
-  <div className="flex items-center gap-2 text-xs">
-    <span className="font-bold text-slate-600">
-      Branş Kapasitesi ({activeBranchId || 'koltuk'}):
-    </span>
-    <input
-      type="number"
-      min={1}
-      max={20}
-      value={getBranchCapacity(activeBranchId || 'koltuk')}
-      onChange={(e) => setBranchCapacity(activeBranchId || 'koltuk', e.target.value)}
-      className="w-16 border rounded-lg px-2 py-1 font-bold text-slate-900 bg-slate-50"
-    />
-    <span className="text-slate-500">ekip</span>
-  </div>
-)}
+        <div className="flex items-center gap-2 text-xs text-slate-600 font-semibold">
+          <span>Slot kapasitesi (0–3): saat kutularından yönetilir</span>
+        </div>
+      )}
   </div>
 
   {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
@@ -3781,16 +3843,37 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
         {DAY_30MIN_SLOTS.map((slot) => {
           const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);
           const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
+      const slotCap = getSlotCapacity(slotCapacities, selectedSlotDate, slot);
           return (
+            <div
+            key={slot}
+            className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5"
+          >
             <button
-              key={slot}
               type="button"
               onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}
-              className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
-             title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
+              className={isBlocked ? 'px-2 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white' : 'px-2 py-0.5 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-100'}
+              title={`Kap: ${slotCap}${approvedCount > 0 ? ' · Onaylı ekip: ' + approvedCount : ''}`}
             >
-              {slot} {approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
+              {slot} ({slotCap}){approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
             </button>
+            <button
+              type="button"
+              onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap - 1)}
+              className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
+              title="Kapasite azalt (0-99)"
+            >
+              -
+            </button>
+            <button
+              type="button"
+              onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap + 1)}
+              className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
+              title="Kapasite artır (0-99)"
+            >
+              +
+            </button>
+          </div>
           );
         })}
       </div>
