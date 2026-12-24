@@ -226,9 +226,17 @@ const calculateUpdatedJobTotals = (job, nextItems) => {
     estimatedDurationMinutes,
   };
 };
-
+const formatWhatsAppPhone = (rawPhone = '') => {
+  let digits = String(rawPhone).replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('90')) return digits;
+  if (digits.startsWith('0')) return `90${digits.slice(1)}`;
+  if (digits.length === 10) return `90${digits}`;
+  return digits;
+};
 const buildOrderUpdateWhatsAppUrl = (job, totals) => {
-  const phone = (job?.phone || '').replace(/\D/g, '');
+  const phone = formatWhatsAppPhone(job?.phone);
   const lines = (job?.items || [])
     .map((it) => `- ${it.name} x${it.qty}`)
     .join('\n');
@@ -245,7 +253,7 @@ const buildOrderUpdateWhatsAppUrl = (job, totals) => {
 };
 
 const buildOrderCancelWhatsAppUrl = (job) => {
-  const phone = (job?.phone || '').replace(/\D/g, '');
+  const phone = formatWhatsAppPhone(job?.phone);
   const text = [
     `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
     `#${job?.id} numaralı randevunuzun iptal edildiğini bilgilerinize sunarız.`,
