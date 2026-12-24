@@ -1535,7 +1535,14 @@ const reminderEligibleCustomers = customers.filter((c) => {
       acc[cat][baseName].push(srv);
       return acc;
     }, {});
-
+const getActivePromo = (rawCode, branchId) => {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return null;
+  const entry = promoCodes?.[code];
+  if (!entry || entry.active === false) return null;
+  if (entry.branchId && entry.branchId !== 'all' && entry.branchId !== branchId) return null;
+  return { code, ...entry };
+};
     const activePromo = getActivePromo(appliedPromoCode, activeBranchId);
 const promoDiscountRate = activePromo ? Math.min(90, Math.max(0, Number(activePromo.discountPercent) || 0)) : 0;
 
