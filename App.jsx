@@ -2816,7 +2816,7 @@ handleDeleteJob={handleDeleteJob}
                             </button>
                             <button
                               type="button"
-                              onClick={() => updateServices(services.filter((s) => s.id !== srv.id))}
+                              onClick={() => updateServices(services.filter(s => s.id !== srv.id))}
                               className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg border border-rose-100"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -2844,7 +2844,7 @@ handleDeleteJob={handleDeleteJob}
                       }}
                       className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
                     >
-                      {categories.map((cat) => (
+                      {categories.map(cat => (
                         <option key={cat} value={cat}>🏠 {cat}</option>
                       ))}
                       <option value="__NEW__">➕ Yeni Grup Ekle...</option>
@@ -2892,136 +2892,145 @@ handleDeleteJob={handleDeleteJob}
             </div>
           </div>
         )}
-{/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
-{activeTab === 'reminders' && (
-  <>
-<div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
-  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-    <div>
-      <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
-      <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
-    </div>
 
-  {currentUser?.role === 'admin' && (
-  <div className="flex items-center gap-2 text-xs">
-    <span className="font-bold text-slate-600">
-      Branş Kapasitesi ({activeBranchId || 'koltuk'}):
-    </span>
-    <input
-      type="number"
-      min={1}
-      max={20}
-      value={getBranchCapacity(activeBranchId || 'koltuk')}
-      onChange={(e) => setBranchCapacity(activeBranchId || 'koltuk', e.target.value)}
-      className="w-16 border rounded-lg px-2 py-1 font-bold text-slate-900 bg-slate-50"
-    />
-    <span className="text-slate-500">ekip</span>
-  </div>
-)}
-  </div>
+        {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
+        {activeTab === 'reminders' && (
+          <>
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
+                  <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
+                </div>
 
-  {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
-  <div className="space-y-2">
-    <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
-    <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-      {getNext14DaysMondayBased().map((day) => {
-        const isDayBlocked = manualBlockedDays.includes(day.iso);
-        const isSelected = selectedSlotDate === day.iso;
-        return (
-          <div
-            key={day.iso}
-            className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedSlotDate(day.iso)}
-              className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
-            >
-              {day.label}
-            </button>
-            {currentUser?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => toggleManualDayBlock(day.iso)}
-                className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
-              >
-                {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  </div>
+                {currentUser?.role === 'admin' && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-bold text-slate-600">
+                      Branş Kapasitesi ({activeBranchId || 'koltuk'}):
+                    </span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={getBranchCapacity(activeBranchId || 'koltuk')}
+                      onChange={(e) => setBranchCapacity(activeBranchId || 'koltuk', e.target.value)}
+                      className="w-16 border rounded-lg px-2 py-1 font-bold text-slate-900 bg-slate-50"
+                    />
+                    <span className="text-slate-500">ekip</span>
+                  </div>
+                )}
+              </div>
 
-  {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
-  {currentUser?.role === 'admin' && selectedSlotDate && (
-    <div className="space-y-2 border-t pt-3">
-      <div className="text-xs font-bold text-slate-700">
-        {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {DAY_30MIN_SLOTS.map((slot) => {
-          const isBlocked = manualBlockedSlots.includes(selectedSlotDate + '|' + slot);
-          const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
-          return (
-            <button
-              key={slot}
-              type="button"
-              onClick={() => toggleManualSlotBlock(selectedSlotDate, slot)}
-              className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
-              title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
-            >
-              {slot} {approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  )}
+              {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
+                <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+                  {getNext14DaysMondayBased().map((day) => {
+                    const isDayBlocked = manualBlockedDays.includes(day.iso);
+                    const isSelected = selectedSlotDate === day.iso;
+                    return (
+                      <div
+                        key={day.iso}
+                        className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSlotDate(day.iso)}
+                          className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
+                        >
+                          {day.label}
+                        </button>
+                        {currentUser?.role === 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => toggleManualDayBlock(day.iso)}
+                            className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
+                          >
+                            {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
 
-  {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
-  {currentUser?.role !== 'admin' && (
-    <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
-      <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input
-          type="date"
-          value={staffReqDate}
-          onChange={(e) => setStaffReqDate(e.target.value)}
-          className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
-          required
-        />
-        <input
-          type="text"
-          placeholder="Not (ör. Öğleden sonra müsaitim)"
-          value={staffReqNote}
-          onChange={(e) => setStaffReqNote(e.target.value)}
-          className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
-        />
-      </div>
-      <div className="flex flex-wrap gap-1">
-        {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
-          const active = staffReqSlots.includes(slot);
-          return (
-            <button
-              key={slot}
-              type="button"
-              onClick={() =>
-                setStaffReqSlots((prev) =>
-                  prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
-                )
-              }
-              className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
-            >
-              {slot}
-            </button>
-          );
-        })}
-      </div>
-      <button
-        type="submit"
-        className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
+              {currentUser?.role === 'admin' && selectedSlotDate && (
+                <div className="space-y-2 border-t pt-3">
+                  <div className="text-xs font-bold text-slate-700">
+                    {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {DAY_30MIN_SLOTS.map((slot) => {
+                      const isBlocked = manualBlockedSlots.includes(selectedSlotDate + '|' + slot);
+                      const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() => toggleManualSlotBlock(selectedSlotDate, slot)}
+                          className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
+                          title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
+                        >
+                          {slot} {approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
+              {currentUser?.role !== 'admin' && (
+                <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
+                  <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input
+                      type="date"
+                      value={staffReqDate}
+                      onChange={(e) => setStaffReqDate(e.target.value)}
+                      className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
+                      required
+                    />
+                    <input
+                      type="text"
+                      placeholder="Not (ör. Öğleden sonra müsaitim)"
+                      value={staffReqNote}
+                      onChange={(e) => setStaffReqNote(e.target.value)}
+                      className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
+                      const active = staffReqSlots.includes(slot);
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          onClick={() =>
+                            setStaffReqSlots((prev) =>
+                              prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
+                            )
+                          }
+                          className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
+                        >
+                          {slot}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+                  >
+                    Müsaitlik Talebi Gönder
+                  </button>
+                </form>
+              )}
+            </div>
+          </>
+        )}
       >
         Müsaitlik Talebi Gönder
       </button>
