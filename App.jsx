@@ -3253,7 +3253,7 @@ handleDeleteJob={handleDeleteJob}
           <option value="">İş Kolu (isteğe bağlı)</option>
           {(branches || []).map((br) => (
             <option key={br.id} value={br.id}>
-              {br.name}
+              {br.label || br.name}
             </option>
           ))}
         </select>
@@ -3873,9 +3873,6 @@ const quoteItemsSummary =
                     </div>
                   </div>
                 </details>
-              </div>
-            </div>
-          </div>
         )}
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
 {activeTab === 'reminders' && (
@@ -4758,8 +4755,6 @@ const jobTotals = typeof computeJobTotals === 'function'
     <option value="" disabled>+ Personel Seç</option>
     {(workers || []).map((w) => (
   <option key={w.id || w.name} value={w.name}>{w.name}</option>
-))}
-      <option key={name} value={name}>{name}</option>
     ))}
   </select>
   <button
