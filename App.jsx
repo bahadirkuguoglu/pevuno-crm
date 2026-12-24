@@ -1778,7 +1778,7 @@ return (
   )
 )}
     <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
-  <div className="text-xs font-bold text-emerald-900">Site / Anlaşma İndirim Kodu</div>
+  <div className="text-xs font-bold text-emerald-900">İndirim Kodu</div>
   <div className="flex gap-2">
     <input
       type="text"
