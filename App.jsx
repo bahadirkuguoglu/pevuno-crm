@@ -117,8 +117,8 @@ const formatDateTR = (dateStr) => {
   return dateStr;
 };
 const DEFAULT_BRANCHES = [
-  { id: 'koltuk', label: 'Koltuk Yıkama', icon: '🛋️', iconUrl: '' },
-  { id: 'pet', label: 'Pet Taşıma', icon: '🐾', iconUrl: '' },
+{ id: 'koltuk', label: 'Koltuk Yıkama', icon: '🛋️', iconUrl: '', reminderEnabled: true, reminderMonths: 6 },
+  { id: 'pet', label: 'Pet Taşıma', icon: '🐾', iconUrl: '', reminderEnabled: false, reminderMonths: 6 },
 ];
 
 const normalizePhoneKey = (phone = '') => {
@@ -927,6 +927,12 @@ const toIsoDateKey = (dateInput) => {
   const markReminderSent = async (custId) => {
     await updateCustomers(customers.map(c => c.id === custId ? { ...c, reminderSent: true } : c));
   };
+  const snoozeReminder = async (custId) => {
+  const nextDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  await updateCustomers(
+    customers.map((c) => (c.id === custId ? { ...c, reminderSnoozedUntil: nextDate, reminderSent: false } : c))
+  );
+};
 
   const handleAddOrUpdateService = async (e) => {
     e.preventDefault();
@@ -1460,12 +1466,36 @@ const category =
     return d.getFullYear() === currentYear && isCompletedStatus(j.status);
   }).reduce((acc, j) => acc + j.totalAmount, 0);
 
-  const reminderEligibleCustomers = customers.filter(c => {
-    if (!c.kvkk || c.reminderSent) return false; 
-    const days = getDaysSinceLastJob(c.lastJobDate);
-    return days !== null && days >= 180;
-  });
+  const getBranchReminderConfig = (branchId) => {
+  const found = branches.find((b) => b.id === branchId);
+  if (found) {
+    return {
+      enabled: found.reminderEnabled ?? branchId === 'koltuk',
+      months: Number(found.reminderMonths) || 6,
+    };
+  }
+  return { enabled: branchId === 'koltuk', months: 6 };
+};
 
+const getCustomerLastBranchId = (cust) => {
+  const matchedJob = jobs.find(
+    (j) =>
+      (cust.id && j.customerId === cust.id) ||
+      (cust.phone && normalizePhoneKey(j.phone) === normalizePhoneKey(cust.phone))
+  );
+  return matchedJob?.branchId || cust.lastBranchId || 'koltuk';
+};
+
+const reminderEligibleCustomers = customers.filter((c) => {
+  if (!c.kvkk || c.reminderSent) return false;
+  const branchId = getCustomerLastBranchId(c);
+  const cfg = getBranchReminderConfig(branchId);
+  if (!cfg.enabled) return false;
+  const baseDate = c.reminderSnoozedUntil || c.lastJobDate;
+  const days = getDaysSinceLastJob(baseDate);
+  return days !== null && days >= cfg.months * 30;
+});
+  
   const sortedCustomersAlphabetical = [...customers].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   
   const sortedJobsForUser = [...jobs]
@@ -1574,15 +1604,32 @@ return (
 </div>
           {portalBranchSelected && (
   <div className="space-y-4">
-    {(branchBanners[activeBranchId] || (activeBranchId === 'koltuk' && portalBannerUrl)) && (
+    {activeBranchId === 'koltuk' ? (
+  <div className="space-y-3">
+    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-900 font-bold">
+      🛋️ Koltuk Yıkama Paketleri: Essential · Comfort · Premium
+    </div>
+    {(branchBanners.koltuk || portalBannerUrl) && (
       <div className="w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
         <img
-          src={branchBanners[activeBranchId] || portalBannerUrl}
-          alt="Seçili İş Kolu Banner"
+          src={branchBanners.koltuk || portalBannerUrl}
+          alt="Koltuk Yıkama Banner"
           className="w-full h-auto object-cover max-h-56"
         />
       </div>
     )}
+  </div>
+) : (
+  branchBanners[activeBranchId] && (
+    <div className="w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm">
+      <img
+        src={branchBanners[activeBranchId]}
+        alt="Seçili İş Kolu Banner"
+        className="w-full h-auto object-cover max-h-56"
+      />
+    </div>
+  )
+)}
           <div className="space-y-4">
             <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">TEMİZLİK ALANLARI VE ÜRÜN SEÇİMİ</h3>
             
@@ -3133,6 +3180,11 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
     </div>
   </div>
 </div>
+            <details className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+  <summary className="cursor-pointer text-sm font-bold text-slate-900 select-none">
+    Mesaj Şablonları (Aç / Kapat)
+  </summary>
+  <div className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
                 <h3 className="text-sm font-bold text-slate-900">KVKK Onay Mesajı Şablonu</h3>
@@ -3166,6 +3218,8 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                 </form>
               </div>
             </div>
+    </div>
+  </details>
             <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-4">
               <h2 className="text-xl font-bold text-slate-900">Periyodik Hatırlatıcı Bekleyen Müşteriler (180+ Gün & KVKK Onaylı)</h2>
               <div className="divide-y border rounded-xl overflow-hidden bg-slate-50">
@@ -3186,6 +3240,9 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Gönderildi ✔</span>
                         </button>
+                        <button type="button" onClick={() => snoozeReminder(cust.id)} className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold transition">
+  +30 Gün Ertele
+</button>
                       </div>
                     </div>
                   );
