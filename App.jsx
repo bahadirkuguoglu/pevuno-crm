@@ -327,6 +327,21 @@ const [quoteCustomerName, setQuoteCustomerName] = useState('');
 const [quoteServiceId, setQuoteServiceId] = useState('');
 const [quoteDiscountType, setQuoteDiscountType] = useState('percent');
 const [quoteDiscountValue, setQuoteDiscountValue] = useState('');
+  const [companyExpenses, setCompanyExpenses] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem('pevuno_company_expenses') || '[]');
+  } catch {
+    return [];
+  }
+});
+const [expenseForm, setExpenseForm] = useState({
+  date: new Date().toISOString().slice(0, 10),
+  category: 'Akaryakıt',
+  branchId: '',
+  paymentMethod: 'Nakit',
+  amount: '',
+  description: '',
+});
 const [manualBlockedDays, setManualBlockedDays] = useState(() => {
   try { return JSON.parse(localStorage.getItem('pevuno_blocked_days') || '[]'); } catch { return []; }
 });
@@ -973,6 +988,35 @@ const handleConvertQuoteToJob = async (quote) => {
   localStorage.setItem('pevuno_quick_quotes', JSON.stringify(nextQuotes));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('quick_quotes', nextQuotes);
 };
+  const handleAddExpense = (e) => {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  const amountNum = Number(expenseForm.amount);
+  if (!amountNum || amountNum <= 0) {
+    alert('Geçerli bir gider tutarı gir.');
+    return;
+  }
+  const newExpense = {
+    id: Date.now().toString(),
+    date: expenseForm.date || new Date().toISOString().slice(0, 10),
+    category: expenseForm.category || 'Diğer',
+    branchId: expenseForm.branchId || '',
+    paymentMethod: expenseForm.paymentMethod || 'Nakit',
+    amount: Number(amountNum.toFixed(2)),
+    description: String(expenseForm.description || '').trim(),
+  };
+  const nextExpenses = [newExpense, ...(companyExpenses || [])];
+  setCompanyExpenses(nextExpenses);
+  localStorage.setItem('pevuno_company_expenses', JSON.stringify(nextExpenses));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('company_expenses', nextExpenses);
+  setExpenseForm((prev) => ({ ...prev, amount: '', description: '' }));
+};
+
+const handleDeleteExpense = (id) => {
+  const nextExpenses = (companyExpenses || []).filter((item) => item.id !== id);
+  setCompanyExpenses(nextExpenses);
+  localStorage.setItem('pevuno_company_expenses', JSON.stringify(nextExpenses));
+  if (typeof saveSupabaseData === 'function') saveSupabaseData('company_expenses', nextExpenses);
+};
   const handleAddOrUpdateService = async (e) => {
     e.preventDefault();
     if (!newService.name || !newService.price) return;
@@ -1484,7 +1528,11 @@ const category =
     if (j.totalWorkerHakedis !== undefined) return acc + Number(j.totalWorkerHakedis);
     return acc + (j.workerHakedis || (j.totalAmount * 0.80));
   }, 0);
-  const netProfit = totalCollected - totalWorkerHakedisSum;
+  const currentMonthPrefix = new Date().toISOString().slice(0, 7);
+const monthlyExpensesTotal = (companyExpenses || [])
+  .filter((item) => String(item.date || '').startsWith(currentMonthPrefix))
+  .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+const netProfit = totalCollected - totalWorkerHakedisSum - monthlyExpensesTotal;
   
   const thisMonthCiro = jobs.filter(j => {
     if (!j.date) return false;
@@ -2069,6 +2117,17 @@ return (
                   <Settings className="w-4 h-4" />
                   <span>Fiyatlar & Süreler</span>
                 </button>
+                <button
+  type="button"
+  onClick={() => setActiveTab('expenses')}
+  className={`px-3 py-2.5 flex items-center space-x-1.5 border-b-2 font-medium whitespace-nowrap ${
+    activeTab === 'expenses'
+      ? 'border-emerald-400 text-white'
+      : 'border-transparent text-slate-300 hover:text-white'
+  }`}
+>
+  <span>Giderler & Masraflar</span>
+</button>
                 <button type="button" onClick={() => setActiveTab('reminders')} className={`px-3 py-2.5 flex items-center space-x-1.5 border-b-2 font-medium whitespace-nowrap text-xs transition ${activeTab === 'reminders' ? 'border-emerald-400 text-emerald-400 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
                   <RefreshCw className="w-4 h-4" />
                   <span>Hatırlatıcılar & Şablonlar ({reminderEligibleCustomers.length})</span>
@@ -2132,6 +2191,10 @@ return (
                 <div className={`text-lg font-black ${netProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>{netProfit} TL</div>
               </div>
             </div>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1 col-span-2 sm:col-span-1">
+  <span className="text-[11px] font-bold text-slate-400 uppercase">Bu Ay Masraf</span>
+  <div className="text-lg font-black text-rose-600">{monthlyExpensesTotal.toFixed(2)} TL</div>
+</div>
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
                 <DollarSign className="w-4 h-4 text-emerald-600" />
@@ -2830,7 +2893,120 @@ handleDeleteJob={handleDeleteJob}
             </div>
           </div>
         )}
+{activeTab === 'expenses' && currentUser.role === 'admin' && (
+  <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xl font-bold text-slate-900">Giderler & Masraflar</h2>
+        <div className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl">
+          Bu Ay Masraf: {monthlyExpensesTotal.toFixed(2)} TL
+        </div>
+      </div>
 
+      <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input
+          type="date"
+          value={expenseForm.date}
+          onChange={(e) => setExpenseForm((prev) => ({ ...prev, date: e.target.value }))}
+          className="border rounded-xl px-3 py-2 text-xs"
+        />
+        <select
+          value={expenseForm.category}
+          onChange={(e) => setExpenseForm((prev) => ({ ...prev, category: e.target.value }))}
+          className="border rounded-xl px-3 py-2 text-xs bg-white"
+        >
+          <option value="Akaryakıt">Akaryakıt</option>
+          <option value="Kimyasal Temizleyici">Kimyasal Temizleyici</option>
+          <option value="Koltuk Kokusu">Koltuk Kokusu</option>
+          <option value="Sarf Malzeme">Sarf Malzeme</option>
+          <option value="Araç Bakım">Araç Bakım</option>
+          <option value="Reklam">Reklam</option>
+          <option value="Diğer">Diğer</option>
+        </select>
+        <select
+          value={expenseForm.branchId}
+          onChange={(e) => setExpenseForm((prev) => ({ ...prev, branchId: e.target.value }))}
+          className="border rounded-xl px-3 py-2 text-xs bg-white"
+        >
+          <option value="">İş Kolu (isteğe bağlı)</option>
+          {(branches || []).map((br) => (
+            <option key={br.id} value={br.id}>
+              {br.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={expenseForm.paymentMethod}
+          onChange={(e) => setExpenseForm((prev) => ({ ...prev, paymentMethod: e.target.value }))}
+          className="border rounded-xl px-3 py-2 text-xs bg-white"
+        >
+          <option value="Nakit">Nakit</option>
+          <option value="Kredi Kartı">Kredi Kartı</option>
+          <option value="Havale / EFT">Havale / EFT</option>
+        </select>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          value={expenseForm.amount}
+          onChange={(e) => setExpenseForm((prev) => ({ ...prev, amount: e.target.value }))}
+          placeholder="Tutar (TL)"
+          className="border rounded-xl px-3 py-2 text-xs"
+        />
+        <input
+          type="text"
+          value={expenseForm.description}
+          onChange={(e) => setExpenseForm((prev) => ({ ...prev, description: e.target.value }))}
+          placeholder="Açıklama"
+          className="border rounded-xl px-3 py-2 text-xs"
+        />
+        <div className="sm:col-span-3 flex justify-end">
+          <button
+            type="submit"
+            className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs"
+          >
+            Masraf Ekle
+          </button>
+        </div>
+      </form>
+
+      <div className="space-y-2 pt-3 border-t">
+        {(companyExpenses || []).length === 0 ? (
+          <div className="text-xs text-slate-500">Henüz kayıtlı masraf yok.</div>
+        ) : (
+          companyExpenses.map((exp) => {
+            const branchName = (branches || []).find((b) => String(b.id) === String(exp.branchId))?.name;
+            return (
+              <div
+                key={exp.id}
+                className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border rounded-xl px-3 py-2 text-xs"
+              >
+                <div>
+                  <span className="font-bold text-slate-900">{exp.category}</span>
+                  <span className="text-slate-500"> · {exp.date}</span>
+                  {branchName && <span className="text-slate-500"> · {branchName}</span>}
+                  <span className="text-slate-500"> · {exp.paymentMethod}</span>
+                  {exp.description && <span className="text-slate-700"> — {exp.description}</span>}
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-bold text-rose-700">{Number(exp.amount || 0).toFixed(2)} TL</span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteExpense(exp.id)}
+                    className="text-rose-600 font-bold"
+                  >
+                    Sil
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  </div>
+)}
+        
         {activeTab === 'catalog' && currentUser.role === 'admin' && (
           <div className="space-y-6 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
