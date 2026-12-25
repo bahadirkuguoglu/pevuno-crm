@@ -2252,7 +2252,6 @@ return (
             })}
           </div>
         )}
-      </div>
 
           {activeSelectedList.length > 0 && (
             <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
