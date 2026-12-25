@@ -2248,7 +2248,7 @@ return (
                 >
                   {slot}
                 </button>
-            })
+            });
           </div>
       </div>
 })()}
