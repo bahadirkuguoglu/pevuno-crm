@@ -2305,10 +2305,9 @@ return (
           </button>
          </div>
         </div>
-      )}
-    </>
-  );
-})()}
+    )}
+  </>
+);
 
     if (!currentUser) {
       return (
