@@ -2304,6 +2304,10 @@ return (
             <span>WhatsApp ile Teklifi Gönder 🚀</span>
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
 
   if (!currentUser) {
     return (
