@@ -2309,52 +2309,51 @@ return (
       );
     })()}
 
-if (!currentUser) {
-    return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
-        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
-          <div className="text-center space-y-3">
-            <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
-            <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
-          </div>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
-              <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
-              <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-            </div>
-            <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
-          </form>
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setShowPortalDirectly(true)}
-              className="w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-extrabold py-3.5 px-4 rounded-2xl shadow transition flex items-center justify-center space-x-2 text-sm"
-            >
-              <MessageSquare className="w-4 h-4 text-emerald-600" />
-              <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
-            </button>
-          </div>
-        </div>
+{!currentUser ? (
+  <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
+    <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
+      <div className="text-center space-y-3">
+        <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
+        <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
       </div>
-    );
-  }
+      <form onSubmit={handleLogin} className="space-y-4">
+        <div>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
+          <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
+          <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
+      </form>
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={() => setShowPortalDirectly(true)}
+          className="w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-extrabold py-3.5 px-4 rounded-2xl shadow transition flex items-center justify-center space-x-2 text-sm"
+        >
+          <MessageSquare className="w-4 h-4 text-emerald-600" />
+          <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+) : null}
 
-  const cleanCurrentUserName = getCleanDisplayName(currentUser.name);
-  const roleDisplay = currentUser.role === 'admin' ? 'Yönetici' : 'Personel';
-  const groupedServicesMap = services.reduce((acc, srv) => {
+const cleanCurrentUserName = getCleanDisplayName(currentUser?.name || '');
+  const roleDisplay = currentUser?.role === 'admin' ? 'Yönetici' : 'Personel';
+  const groupedServicesMap = (services || []).reduce((acc, srv) => {
     const cat = srv.category || 'Koltuk Yıkama';
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(srv);
     return acc;
   }, {});
 
-  const receiptBreakdown = selectedJobForReceipt ? getJobFinancialBreakdown(selectedJobForReceipt) : null;
-
+  const receiptBreakdown = selectedJobForReceipt
+    ? getJobFinancialBreakdown(selectedJobForReceipt)
+    : null;
+          
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
       <header className="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
