@@ -3870,6 +3870,9 @@ const quoteItemsSummary =
                   </div>
                 </details>
         )}
+                </div>
+          </div>
+        )}
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
 {activeTab === 'reminders' && (
   <>
