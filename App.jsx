@@ -2338,7 +2338,6 @@ return (
               <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
             </button>
           </div>
-        </div>
       </div>
 );
   }
