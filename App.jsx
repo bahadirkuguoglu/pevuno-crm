@@ -2306,7 +2306,6 @@ return (
         </div>
     )}
   </>
-  })()}
 
     if (!currentUser) {
       return (
