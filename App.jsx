@@ -2229,33 +2229,31 @@ return (
 );
             const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
 
-            return (
-              <button
-                key={slot}
-                type="button"
-                disabled={!fits}
-                onClick={() => {
-                  setSelectedSlotDate(activeDayIso);
-                  setSelectedSlotTime(slot);
-                }}
-                className={`py-2 rounded-xl border text-xs font-bold transition ${
-                  !fits
-                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
-                    : isPicked
-                    ? 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
-                }`}
-              >
-                {slot}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-      )}
-  );
+          return (
+                <button
+                  key={slot}
+                  type="button"
+                  disabled={!fits}
+                  onClick={() => {
+                    setSelectedSlotDate(activeDayIso);
+                    setSelectedSlotTime(slot);
+                  }}
+                  className={`py-2 rounded-xl border text-xs font-bold transition ${
+                    !fits
+                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                      : isPicked
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+                  }`}
+                >
+                  {slot}
+                </button>
+);
+            });
+          </div>
+      </div>
 })()}
+
           {activeSelectedList.length > 0 && (
             <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
               <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
