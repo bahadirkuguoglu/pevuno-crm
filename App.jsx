@@ -2340,8 +2340,8 @@ return (
           </div>
         </div>
       </div>
-        
-          }
+);
+  }
   const cleanCurrentUserName = getCleanDisplayName(currentUser.name);
   const roleDisplay = currentUser.role === 'admin' ? 'Yönetici' : 'Personel';
   const groupedServicesMap = services.reduce((acc, srv) => {
