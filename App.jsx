@@ -2285,7 +2285,7 @@ return (
             </div>
           </div>
 
-          <button
+<button
             type="button"
             onClick={() => {
               if (!clientCustomerName || !clientCustomerPhone) {
@@ -2304,31 +2304,27 @@ return (
             <span>WhatsApp ile Teklifi Gönder 🚀</span>
           </button>
         </div>
-      )}
-    </>
-  );
-})()}
 
-if (!currentUser) {
-  return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
-      <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
-        <div className="text-center space-y-3">
-          <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
-          <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
-        </div>
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
-            <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
-            <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-          </div>
-          <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
-        </form>
-
+    if (!currentUser) {
+      return (
+        <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
+            <div className="text-center space-y-3">
+              <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
+              <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
+            </div>
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
+                <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
+                <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+              </div>
+              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
+            </form>
+      
         <div className="pt-2">
           <button
             type="button"
