@@ -2340,19 +2340,6 @@ return (
     </div>
   </div>
 ) : null}
-
-const cleanCurrentUserName = getCleanDisplayName(currentUser?.name || '');
-  const roleDisplay = currentUser?.role === 'admin' ? 'Yönetici' : 'Personel';
-  const groupedServicesMap = (services || []).reduce((acc, srv) => {
-    const cat = srv.category || 'Koltuk Yıkama';
-    if (!acc[cat]) acc[cat] = [];
-    acc[cat].push(srv);
-    return acc;
-  }, {});
-
-  const receiptBreakdown = selectedJobForReceipt
-    ? getJobFinancialBreakdown(selectedJobForReceipt)
-    : null;
           
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
