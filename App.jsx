@@ -2123,12 +2123,12 @@ return (
                                 >
                                   {v.name.split('|')[0].trim()} ({v.price} TL)
                                 </button>
-                              );
+                              )
                             })}
                           </div>
                         )}
                       </div>
-                    );
+                    )
                   })}
                 </div>
               </div>
