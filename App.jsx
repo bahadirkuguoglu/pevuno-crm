@@ -2302,12 +2302,12 @@ return (
           >
             <MessageSquare className="w-4 h-4" />
             <span>WhatsApp ile Teklifi Gönder 🚀</span>
-          </button>
-         </div>
+</button>
         </div>
     )}
   </>
 );
+  })()}
 
     if (!currentUser) {
       return (
