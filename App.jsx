@@ -2137,210 +2137,210 @@ return (
 </div>
 )}
 {/* --- MÜŞTERİ PORTALI: 2 HAFTALIK 30 DK MÜSAİTLİK SEÇİCİ (ADIM 3) --- */}
-{(() => {
-  const baseDuration = typeof calcTotalDuration === 'number' ? calcTotalDuration : 0;
-  const effectiveDuration = baseDuration > 0
-    ? getEffectiveDurationMinutes(baseDuration, 1)
-    : 30;
-  const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
+    {(() => {
+      const baseDuration = typeof calcTotalDuration === 'number' ? calcTotalDuration : 0;
+      const effectiveDuration = baseDuration > 0
+        ? getEffectiveDurationMinutes(baseDuration, 1)
+        : 30;
+      const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
 
-  const bookedRanges = (Array.isArray(jobs) ? jobs : [])
-    .filter((j) => j && j.date && (j.time || j.startTime) && !isCompletedStatus(j.status))
-    .map((j) => {
-      const startMin = slotToMinutes(j.time || j.startTime);
-      const dur = Number(j.estimatedDurationMinutes || j.durationMinutes) || 60;
-      return {
-        date: j.date,
-        startMin,
-        endMin: startMin + dur,
-        branchId: j.branchId || j.branch_id || j.branch || '',
-      };
-    });
+      const bookedRanges = (Array.isArray(jobs) ? jobs : [])
+        .filter((j) => j && j.date && (j.time || j.startTime) && !isCompletedStatus(j.status))
+        .map((j) => {
+          const startMin = slotToMinutes(j.time || j.startTime);
+          const dur = Number(j.estimatedDurationMinutes || j.durationMinutes) || 60;
+          return {
+            date: j.date,
+            startMin,
+            endMin: startMin + dur,
+            branchId: j.branchId || j.branch_id || j.branch || '',
+          };
+        });
 
-  const days14 = getNext14DaysMondayBased();
-  const activeDayIso = selectedSlotDate || days14.find((d) => !d.isPast)?.iso || days14[0]?.iso;
+      const days14 = getNext14DaysMondayBased();
+      const activeDayIso = selectedSlotDate || days14.find((d) => !d.isPast)?.iso || days14[0]?.iso;
 
-  if (!activeBranchId) return null;
+      if (!activeBranchId) return null;
 
-  return (
-    <>
-      {portalBranchSelected && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-black text-slate-900">Uygun Gün ve Saat Seçimi</h3>
-              <p className="text-xs text-slate-500">
-                {baseDuration > 0
-                  ? `Seçili hizmetin tahmini süresi: ${effectiveDuration} dk (${neededSlotsCount} slot)`
-                  : 'Ürün seçmeden de genel müsait saatleri inceleyebilirsiniz.'}
-              </p>
-            </div>
-            {selectedSlotDate && selectedSlotTime && (
-              <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                {selectedSlotDate} · {selectedSlotTime}
-              </span>
-            )}
-          </div>
-
-          {/* Pazartesi bazlı 14 gün */}
-          <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
-            {days14.filter((d) => d && d.iso).map((d) => {
-              const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
-              const isCurrent = activeDayIso === d.iso;
-              return (
-                <button
-                  key={d.iso}
-                  type="button"
-                  disabled={d.isPast}
-                  onClick={() => {
-                    setSelectedSlotDate(d.iso);
-                    setSelectedSlotTime('');
-                  }}
-                  className={`rounded-xl border px-2 py-2 text-left text-xs transition ${
-                    d.isPast
-                      ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                      : isCurrent
-                      ? 'bg-slate-900 text-white border-slate-900 font-bold'
-                      : dayClosed
-                      ? 'bg-rose-50 text-rose-700 border-rose-200'
-                      : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
-                  }`}
-                >
-                  <div>{d.label}</div>
-                  <div className="text-[10px] opacity-80">
-                    {d.isPast ? 'Geçmiş' : dayClosed ? 'Program Dolu' : 'Müsait'}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 30 dakikalık slotlar */}
-          {activeDayIso && (
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
-              {DAY_30MIN_SLOTS.filter(Boolean).map((slot) => {
-                const fits = canFitSlotForBranch(
-                  activeDayIso,
-                  slot,
-                  baseDuration > 0 ? effectiveDuration : 30,
-                  activeBranchId,
-                  bookedRanges,
-                  getSlotCapacity(slotCapacities, activeDayIso, slot, activeBranchId)
-                );
-                const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
-
-                return (
-                  <button
-                    key={slot}
-                    type="button"
-                    disabled={!fits}
-                    onClick={() => {
-                      setSelectedSlotDate(activeDayIso);
-                      setSelectedSlotTime(slot);
-                    }}
-                    className={`py-2 rounded-xl border text-xs font-bold transition ${
-                      !fits
-                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
-                        : isPicked
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
-                    }`}
-                  >
-                    {slot}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {activeSelectedList.length > 0 && (
-            <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
-              <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
-              <div className="space-y-1 divide-y divide-purple-100 text-xs">
-                {activeSelectedList.map((item, idx) => (
-                  <div key={idx} className="pt-1.5 flex justify-between items-center text-slate-800 font-medium">
-                    <span>• {item.serviceName} (x{item.qty})</span>
-                    <span className="font-bold text-purple-700">{item.qty * item.unitPrice} TL</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-3 pt-2 border-t">
-            <h3 className="text-xs font-bold text-slate-700 uppercase">İletişim Bilgileriniz</h3>
-            <input type="text" placeholder="Adınız Soyadınız *" value={clientCustomerName} onChange={(e) => setClientCustomerName(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
-            <input type="text" placeholder="Telefon Numaranız *" value={clientCustomerPhone} onChange={(e) => setClientCustomerPhone(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
-            <textarea rows={3} placeholder="Açık Adresiniz (İlçe, Mahalle, Sokak)..." value={clientCustomerAddress} onChange={(e) => setClientCustomerAddress(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
-          </div>
-
-          <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex justify-between items-center">
-            <div>
-              <span className="text-xs text-slate-600 font-bold block">Pevuno Solution Profesyonel Hizmet</span>
-              <span className="text-sm font-black text-slate-900">Toplam Ücret ve Süre</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-black text-emerald-700">{calcSubTotal} TL</div>
-              <div className="text-xs font-bold text-purple-700">⏱️ ~{calcTotalDuration} dk</div>
-            </div>
-          </div>
-
-<button
-            type="button"
-            onClick={() => {
-              if (!clientCustomerName || !clientCustomerPhone) {
-                alert('Lütfen ad soyad ve telefon numaranızı giriniz.');
-                return;
-              }
-              const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
-              const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
-              const slotLine = `\n📅 Talep Edilen Gün/Saat: ${selectedSlotDate || 'Belirtilmedi'} - ${selectedSlotTime || 'Belirtilmedi'}`;
-              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}${slotLine}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
-              window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
-            }}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>WhatsApp ile Teklifi Gönder 🚀</span>
-</button>
-        </div>
-    )}
-  </>
-
-    if (!currentUser) {
       return (
-        <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
-          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
-            <div className="text-center space-y-3">
-              <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
-              <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
+        <>
+          {portalBranchSelected && (
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900">Uygun Gün ve Saat Seçimi</h3>
+                  <p className="text-xs text-slate-500">
+                    {baseDuration > 0
+                      ? `Seçili hizmetin tahmini süresi: ${effectiveDuration} dk (${neededSlotsCount} slot)`
+                      : 'Ürün seçmeden de genel müsait saatleri inceleyebilirsiniz.'}
+                  </p>
+                </div>
+                {selectedSlotDate && selectedSlotTime && (
+                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                    {selectedSlotDate} · {selectedSlotTime}
+                  </span>
+                )}
+              </div>
+
+              {/* Pazartesi bazlı 14 gün */}
+              <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
+                {days14.filter((d) => d && d.iso).map((d) => {
+                  const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
+                  const isCurrent = activeDayIso === d.iso;
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      disabled={d.isPast}
+                      onClick={() => {
+                        setSelectedSlotDate(d.iso);
+                        setSelectedSlotTime('');
+                      }}
+                      className={`rounded-xl border px-2 py-2 text-left text-xs transition ${
+                        d.isPast
+                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                          : isCurrent
+                          ? 'bg-slate-900 text-white border-slate-900 font-bold'
+                          : dayClosed
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+                      }`}
+                    >
+                      <div>{d.label}</div>
+                      <div className="text-[10px] opacity-80">
+                        {d.isPast ? 'Geçmiş' : dayClosed ? 'Program Dolu' : 'Müsait'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 30 dakikalık slotlar */}
+              {activeDayIso && (
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
+                  {DAY_30MIN_SLOTS.filter(Boolean).map((slot) => {
+                    const fits = canFitSlotForBranch(
+                      activeDayIso,
+                      slot,
+                      baseDuration > 0 ? effectiveDuration : 30,
+                      activeBranchId,
+                      bookedRanges,
+                      getSlotCapacity(slotCapacities, activeDayIso, slot, activeBranchId)
+                    );
+                    const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
+
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        disabled={!fits}
+                        onClick={() => {
+                          setSelectedSlotDate(activeDayIso);
+                          setSelectedSlotTime(slot);
+                        }}
+                        className={`py-2 rounded-xl border text-xs font-bold transition ${
+                          !fits
+                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                            : isPicked
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {activeSelectedList.length > 0 && (
+                <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
+                  <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
+                  <div className="space-y-1 divide-y divide-purple-100 text-xs">
+                    {activeSelectedList.map((item, idx) => (
+                      <div key={idx} className="pt-1.5 flex justify-between items-center text-slate-800 font-medium">
+                        <span>• {item.serviceName} (x{item.qty})</span>
+                        <span className="font-bold text-purple-700">{item.qty * item.unitPrice} TL</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-3 pt-2 border-t">
+                <h3 className="text-xs font-bold text-slate-700 uppercase">İletişim Bilgileriniz</h3>
+                <input type="text" placeholder="Adınız Soyadınız *" value={clientCustomerName} onChange={(e) => setClientCustomerName(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+                <input type="text" placeholder="Telefon Numaranız *" value={clientCustomerPhone} onChange={(e) => setClientCustomerPhone(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+                <textarea rows={3} placeholder="Açık Adresiniz (İlçe, Mahalle, Sokak)..." value={clientCustomerAddress} onChange={(e) => setClientCustomerAddress(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+              </div>
+
+              <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex justify-between items-center">
+                <div>
+                  <span className="text-xs text-slate-600 font-bold block">Pevuno Solution Profesyonel Hizmet</span>
+                  <span className="text-sm font-black text-slate-900">Toplam Ücret ve Süre</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-xl font-black text-emerald-700">{calcSubTotal} TL</div>
+                  <div className="text-xs font-bold text-purple-700">⏱️ ~{calcTotalDuration} dk</div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!clientCustomerName || !clientCustomerPhone) {
+                    alert('Lütfen ad soyad ve telefon numaranızı giriniz.');
+                    return;
+                  }
+                  const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
+                  const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
+                  const slotLine = `\n📅 Talep Edilen Gün/Saat: ${selectedSlotDate || 'Belirtilmedi'} - ${selectedSlotTime || 'Belirtilmedi'}`;
+                  const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}${slotLine}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
+                  window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+                }}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>WhatsApp ile Teklifi Gönder 🚀</span>
+              </button>
             </div>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
-                <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
-                <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-              </div>
-              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
-            </form>
-      
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => setShowPortalDirectly(true)}
-            className="w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-extrabold py-3.5 px-4 rounded-2xl shadow transition flex items-center justify-center space-x-2 text-sm"
-          >
-            <MessageSquare className="w-4 h-4 text-emerald-600" />
-            <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
-          </button>
+          )}
+        </>
+      );
+    })()}
+
+    {!currentUser && (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
+        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
+          <div className="text-center space-y-3">
+            <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
+            <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
+              <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
+              <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
+          </form>
+
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => setShowPortalDirectly(true)}
+              className="w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-extrabold py-3.5 px-4 rounded-2xl shadow transition flex items-center justify-center space-x-2 text-sm"
+            >
+              <MessageSquare className="w-4 h-4 text-emerald-600" />
+              <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-        );
-}
+    )}
         
   const cleanCurrentUserName = getCleanDisplayName(currentUser.name);
   const roleDisplay = currentUser.role === 'admin' ? 'Yönetici' : 'Personel';
