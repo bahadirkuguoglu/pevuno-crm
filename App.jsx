@@ -2138,7 +2138,7 @@ return (
 )}
 {/* --- MÜŞTERİ PORTALI: 2 HAFTALIK 30 DK MÜSAİTLİK SEÇİCİ (ADIM 3) --- */}
 {(() => {
-  const baseDuration = typeof totalDurationMinutes === 'number' ? totalDurationMinutes : 0;
+  const baseDuration = typeof calcTotalDuration === 'number' ? calcTotalDuration : 0;
   const effectiveDuration = baseDuration > 0
     ? getEffectiveDurationMinutes(baseDuration, 1)
     : 30;
