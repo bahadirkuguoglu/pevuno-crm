@@ -4194,6 +4194,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
               </div>
             </div>
 </div>
+  </div>
         </>
       )}
       </main>
