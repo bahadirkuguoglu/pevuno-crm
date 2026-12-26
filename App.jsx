@@ -3850,10 +3850,11 @@ const quoteItemsSummary =
                             >
                               <Trash2 className="w-4 h-4" />
 </button>
-                        </div>
-                    </div>
-                  </details>
-              ))}
+                       </div>
+                  ))}
+                </div>
+              </details>
+            ))}
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
 {activeTab === 'reminders' && (
   <>
