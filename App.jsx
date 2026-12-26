@@ -3856,6 +3856,7 @@ const quoteItemsSummary =
                     </div>
                   </details>
                 ))}
+                
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
 {activeTab === 'reminders' && (
   <>
@@ -3864,6 +3865,7 @@ const quoteItemsSummary =
     <div>
       <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
       <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
+    </div>
     </div>
 
   {currentUser?.role === 'admin' && (
