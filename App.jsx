@@ -3914,7 +3914,6 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
       })}
     </div>
   </div>
-    </div>
 
   {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
   {currentUser?.role === 'admin' && selectedSlotDate && (
@@ -4266,7 +4265,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                 </div>
               );
             })}
-            {reminderEligibleCustomers.length === 0 && (
+{reminderEligibleCustomers.length === 0 && (
               <div className="p-8 text-center text-slate-400 text-xs bg-white">
                 Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.
               </div>
@@ -4274,8 +4273,9 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
           </div>
         </div>
       </div>
-    </>
-  )}
+    </div>
+  </>
+)}
 </main>
 
       {selectedJobForReceipt && receiptBreakdown && (
