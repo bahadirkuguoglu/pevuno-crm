@@ -4182,22 +4182,21 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                           <span>Gönderildi ✔</span>
                         </button>
                         <button type="button" onClick={() => snoozeReminder(cust.id)} className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold transition">
-  +30 Gün Ertele
-</button>
-                      </div>
++30 Gün Ertele
+                      </button>
                     </div>
-                  );
-                })}
-                {reminderEligibleCustomers.length === 0 && (
-                  <div className="p-8 text-center text-slate-400 text-xs bg-white">Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.</div>
-                )}
-              </div>
+                  </div>
+                );
+              })}
+              {reminderEligibleCustomers.length === 0 && (
+                <div className="p-8 text-center text-slate-400 text-xs bg-white">Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.</div>
+              )}
             </div>
-</div>
-  </div>
-        </>
-      )}
-      </main>
+          </div>
+        </div>
+      </>
+    )}
+    </main>
 
       {selectedJobForReceipt && receiptBreakdown && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
