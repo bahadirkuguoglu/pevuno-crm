@@ -3914,6 +3914,7 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
       })}
     </div>
   </div>
+    </div>
 
   {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
   {currentUser?.role === 'admin' && selectedSlotDate && (
