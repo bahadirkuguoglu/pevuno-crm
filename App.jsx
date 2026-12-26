@@ -4272,11 +4272,10 @@ className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 
                 Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.
               </div>
             )}
-          </div>
-        </div>
+</div>
       </div>
-  </>
-)}
+    </div>
+  </div>
 </main>
 
       {selectedJobForReceipt && receiptBreakdown && (
