@@ -3860,6 +3860,7 @@ const quoteItemsSummary =
                     </div>
                   </details>
                 ))}
+                </div>
                 
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
       {activeTab === 'reminders' && (
@@ -4279,7 +4280,6 @@ const quoteItemsSummary =
             </div>
           </div>
         </div>
-  </div>
       )}
     </main>
   
