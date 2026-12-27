@@ -3862,426 +3862,428 @@ const quoteItemsSummary =
                 ))}
                 
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
-{activeTab === 'reminders' && (
-<div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
-  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-    <div>
-      <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
-      <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
-    </div>
-    </div>
+      {activeTab === 'reminders' && (
+        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+            <div>
+              <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
+              <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
+            </div>
+          </div>
 
-  {currentUser?.role === 'admin' && (
-  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 font-semibold">
-    <select
-      value={activeBranchId || 'koltuk'}
-      onChange={(e) => setActiveBranchId(e.target.value)}
-      className="border rounded-xl px-2.5 py-1.5 bg-white text-slate-800 font-bold"
-    >
-      {branches.map((br) => (
-        <option key={br.id} value={br.id}>{br.label}</option>
-      ))}
-    </select>
-    <span>Slot kapasitesi (0-99): saat kutularından yönetilir</span>
-  </div>
-)}
-
-  {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
-  <div className="space-y-2">
-    <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
-    <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-      {getNext14DaysMondayBased().map((day) => {
-        const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);
-        const isSelected = selectedSlotDate === day.iso;
-        return (
-          <div
-            key={day.iso}
-className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedSlotDate(day.iso)}
-              className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
-            >
-              {day.label}
-            </button>
-            {currentUser?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}
-                className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
+          {currentUser?.role === 'admin' && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 font-semibold">
+              <select
+                value={activeBranchId || 'koltuk'}
+                onChange={(e) => setActiveBranchId(e.target.value)}
+                className="border rounded-xl px-2.5 py-1.5 bg-white text-slate-800 font-bold"
               >
-                {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
-              </button>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  </div>
+                {branches.map((br) => (
+                  <option key={br.id} value={br.id}>{br.label}</option>
+                ))}
+              </select>
+              <span>Slot kapasitesi (0-99): saat kutularından yönetilir</span>
+            </div>
+          )}
 
-  {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
-  {currentUser?.role === 'admin' && selectedSlotDate && (
-    <div className="space-y-2 border-t pt-3">
-      <div className="text-xs font-bold text-slate-700">
-        {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        {DAY_30MIN_SLOTS.map((slot) => {
-          const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);
-          const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
-      const slotCap = getSlotCapacity(slotCapacities, selectedSlotDate, slot);
-          return (
-            <div
-            key={slot}
-            className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}
-              className={isBlocked ? 'px-2 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white' : 'px-2 py-0.5 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-100'}
-              title={`Kap: ${slotCap}${approvedCount > 0 ? ' · Onaylı ekip: ' + approvedCount : ''}`}
-            >
-              {slot} ({slotCap}){approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap - 1)}
-              className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
-              title="Kapasite azalt (0-99)"
-            >
-              -
-            </button>
-            <button
-              type="button"
-              onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap + 1)}
-              className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
-              title="Kapasite artır (0-99)"
-            >
-              +
-            </button>
-          </div>
-          );
-        })}
-      </div>
-    </div>
-  )}
-
-  {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
-  {currentUser?.role !== 'admin' && (
-  <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
-    <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-      <input
-        type="date"
-        value={staffReqDate}
-        onChange={(e) => setStaffReqDate(e.target.value)}
-        className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
-        required
-      />
-      <input
-        type="text"
-        placeholder="Not (ör. Öğleden sonra müsaitim)"
-        value={staffReqNote}
-        onChange={(e) => setStaffReqNote(e.target.value)}
-        className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
-      />
-    </div>
-    <div className="flex flex-wrap gap-1">
-      {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
-        const active = staffReqSlots.includes(slot);
-        return (
-          <button
-            key={slot}
-            type="button"
-            onClick={() =>
-              setStaffReqSlots((prev) =>
-                prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
-              )
-            }
-           className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
-          >
-            {slot}
-          </button>
-        );
-      })}
-    </div>
-    <button
-      type="submit"
-      className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-    >
-      Müsaitlik Talebi Gönder
-    </button>
-  </form>
-    )}
-
-{/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
-      {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
-        <div className="space-y-2 border-t pt-3">
-          <div className="text-xs font-bold text-slate-800">Gelen Ekip Çalışma Talepleri</div>
+          {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
           <div className="space-y-2">
-            {staffAvailabilityRequests.map((req) => (
-              <div
-                key={req.id}
-                className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border bg-slate-50 text-xs"
+            <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
+            <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+              {getNext14DaysMondayBased().map((day) => {
+                const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);
+                const isSelected = selectedSlotDate === day.iso;
+                return (
+                  <div
+                    key={day.iso}
+                    className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSlotDate(day.iso)}
+                      className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
+                    >
+                      {day.label}
+                    </button>
+                    {currentUser?.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}
+                        className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
+                      >
+                        {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
+          {currentUser?.role === 'admin' && selectedSlotDate && (
+            <div className="space-y-2 border-t pt-3">
+              <div className="text-xs font-bold text-slate-700">
+                {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {DAY_30MIN_SLOTS.map((slot) => {
+                  const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);
+                  const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
+                  const slotCap = getSlotCapacity(slotCapacities, selectedSlotDate, slot);
+                  return (
+                    <div
+                      key={slot}
+                      className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}
+                        className={isBlocked ? 'px-2 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white' : 'px-2 py-0.5 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-100'}
+                        title={`Kap: ${slotCap}${approvedCount > 0 ? ' · Onaylı ekip: ' + approvedCount : ''}`}
+                      >
+                        {slot} ({slotCap}){approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap - 1)}
+                        className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
+                        title="Kapasite azalt (0-99)"
+                      >
+                        -
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap + 1)}
+                        className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
+                        title="Kapasite artır (0-99)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
+          {currentUser?.role !== 'admin' && (
+            <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
+              <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="date"
+                  value={staffReqDate}
+                  onChange={(e) => setStaffReqDate(e.target.value)}
+                  className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Not (ör. Öğleden sonra müsaitim)"
+                  value={staffReqNote}
+                  onChange={(e) => setStaffReqNote(e.target.value)}
+                  className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
+                  const active = staffReqSlots.includes(slot);
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      onClick={() =>
+                        setStaffReqSlots((prev) =>
+                          prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
+                        )
+                      }
+                      className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
+                    >
+                      {slot}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
               >
-                <div>
-                  <span className="font-bold text-slate-900">{req.staffName}</span>
-                  <span className="text-slate-600 ml-2">{req.dateIso}</span>
-                  {req.slots?.length > 0 && (
-                    <span className="text-slate-500 ml-2">({req.slots.join(', ')})</span>
-                  )}
-                  {req.note && <div className="text-[11px] text-slate-500 mt-0.5">{req.note}</div>}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={
-                      req.status === 'approved'
-                        ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800'
-                        : req.status === 'rejected'
-                          ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800'
-                          : 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800'
-                    }
+                Müsaitlik Talebi Gönder
+              </button>
+            </form>
+          )}
+
+          {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
+          {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
+            <div className="space-y-2 border-t pt-3">
+              <div className="text-xs font-bold text-slate-800">Gelen Ekip Çalışma Talepleri</div>
+              <div className="space-y-2">
+                {staffAvailabilityRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border bg-slate-50 text-xs"
                   >
-                    {req.status === 'approved' ? 'Onaylandı' : req.status === 'rejected' ? 'Reddedildi' : 'Bekliyor'}
-                  </span>
+                    <div>
+                      <span className="font-bold text-slate-900">{req.staffName}</span>
+                      <span className="text-slate-600 ml-2">{req.dateIso}</span>
+                      {req.slots?.length > 0 && (
+                        <span className="text-slate-500 ml-2">({req.slots.join(', ')})</span>
+                      )}
+                      {req.note && <div className="text-[11px] text-slate-500 mt-0.5">{req.note}</div>}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={
+                          req.status === 'approved'
+                            ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800'
+                            : req.status === 'rejected'
+                              ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800'
+                              : 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800'
+                        }
+                      >
+                        {req.status === 'approved' ? 'Onaylandı' : req.status === 'rejected' ? 'Reddedildi' : 'Bekliyor'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateStaffAvailabilityStatus(req.id, 'approved')}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold"
+                      >
+                        Onayla
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateStaffAvailabilityStatus(req.id, 'rejected')}
+                        className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold"
+                      >
+                        Reddet
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-8 max-w-4xl mx-auto">
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
+                <Image className="w-4 h-4 text-emerald-600" />
+                <span>Müşteri Paneli Banner / Görsel URL Yönetimi</span>
+              </h3>
+              <p className="text-xs text-slate-500">imgbb.com üzerinden aldığınız doğrudan PNG resim bağlantısını buraya yapıştırabilirsiniz.</p>
+              <form onSubmit={(e) => handleSaveTemplates(e, 'banner')} className="flex gap-2">
+                <input
+                  type="text"
+                  value={tempBannerInput}
+                  onChange={(e) => setTempBannerInput(e.target.value)}
+                  className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50 flex-1"
+                  placeholder="https://..."
+                />
+                <button type="submit" className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs shadow">
+                  Görsel URL Kaydet
+                </button>
+              </form>
+            </div>
+
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3 mt-4">
+              <h3 className="text-sm font-bold text-slate-900">En Üst Ortak Portal Fotoğrafı (URL)</h3>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="https://... en üst banner URL"
+                  value={portalTopBannerUrl}
+                  onChange={(e) => {
+                    setPortalTopBannerUrl(e.target.value);
+                    localStorage.setItem('pevuno_portal_top_banner', e.target.value);
+                  }}
+                  className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem('pevuno_portal_top_banner', portalTopBannerUrl);
+                    saveSupabaseData('portal_top_banner', portalTopBannerUrl);
+                  }}
+                  className="bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
+                >
+                  Üst Fotoğrafı Kaydet
+                </button>
+              </div>
+
+              <div className="space-y-2 pt-3 border-t">
+                <label className="text-xs font-bold text-slate-700 block">
+                  Seçili İş Kolu Afişi ({branches.find((b) => b.id === activeBranchId)?.label || activeBranchId})
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="https://... iş kolu banner URL"
+                    value={branchBanners[activeBranchId] || ''}
+                    onChange={(e) => {
+                      const next = { ...branchBanners, [activeBranchId]: e.target.value };
+                      setBranchBanners(next);
+                      localStorage.setItem('pevuno_branch_banners', JSON.stringify(next));
+                    }}
+                    className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
+                  />
                   <button
                     type="button"
-                    onClick={() => updateStaffAvailabilityStatus(req.id, 'approved')}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold"
+                    onClick={() => {
+                      localStorage.setItem('pevuno_branch_banners', JSON.stringify(branchBanners));
+                      saveSupabaseData('branch_banners', branchBanners);
+                    }}
+                    className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
                   >
-                    Onayla
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateStaffAvailabilityStatus(req.id, 'rejected')}
-                    className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold"
-                  >
-                    Reddet
+                    İş Kolu Afişini Kaydet
                   </button>
                 </div>
               </div>
-            ))}
+            </div>
+
+            <details className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+              <summary className="cursor-pointer text-sm font-bold text-slate-900 select-none">
+                Mesaj Şablonları (Aç / Kapat)
+              </summary>
+              <div className="mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                    <h3 className="text-sm font-bold text-slate-900">KVKK Onay Mesajı Şablonu</h3>
+                    <form onSubmit={(e) => handleSaveTemplates(e, 'kvkk')} className="space-y-2">
+                      <textarea
+                        rows={4}
+                        value={tempKvkkInput}
+                        onChange={(e) => setTempKvkkInput(e.target.value)}
+                        className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
+                      />
+                      <button type="submit" className="w-full bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs shadow">
+                        KVKK Şablonunu Kaydet
+                      </button>
+                    </form>
+                  </div>
+                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                    <h3 className="text-sm font-bold text-slate-900">6 Ay Periyodik Hatırlatıcı Şablonu</h3>
+                    <form onSubmit={(e) => handleSaveTemplates(e, 'reminder')} className="space-y-2">
+                      <textarea
+                        rows={4}
+                        value={tempReminderInput}
+                        onChange={(e) => setTempReminderInput(e.target.value)}
+                        className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
+                      />
+                      <button type="submit" className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-xs shadow">
+                        Hatırlatıcı Şablonunu Kaydet
+                      </button>
+                    </form>
+                  </div>
+                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                    <h3 className="text-sm font-bold text-slate-900">Randevu Onay Mesajı Şablonu</h3>
+                    <p className="text-[11px] text-slate-500">
+                      Kullanılabilir etiketler: [Müşteri Adı], [İş No], [Tarih], [Saat], [Adres], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar]
+                    </p>
+                    <form onSubmit={(e) => handleSaveTemplates(e, 'appointment')} className="space-y-2">
+                      <textarea
+                        rows={4}
+                        value={tempAppointmentInput}
+                        onChange={(e) => setTempAppointmentInput(e.target.value)}
+                        className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
+                      />
+                      <button type="submit" className="w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-xs shadow">
+                        Randevu Şablonunu Kaydet
+                      </button>
+                    </form>
+                  </div>
+                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                    <h3 className="text-sm font-bold text-slate-900">Yola Çıkıldı / Servis Bitti Şablonları</h3>
+                    <p className="text-[11px] text-slate-500">
+                      Servis Bitti etiketleri: [Müşteri Adı], [İş No], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar], [Ödeme Türü]
+                    </p>
+                    <form onSubmit={(e) => handleSaveTemplates(e, 'ontheway')} className="space-y-2">
+                      <textarea
+                        rows={2}
+                        value={tempOnTheWayInput}
+                        onChange={(e) => setTempOnTheWayInput(e.target.value)}
+                        className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50"
+                      />
+                      <textarea
+                        rows={2}
+                        value={tempCompletionInput}
+                        onChange={(e) => setTempCompletionInput(e.target.value)}
+                        className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50"
+                      />
+                      <button
+                        type="submit"
+                        onClick={(e) => handleSaveTemplates(e, 'completion')}
+                        className="w-full bg-amber-600 text-white font-bold py-2 rounded-xl text-xs shadow"
+                      >
+                        Servis Şablonlarını Kaydet
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-4">
+              <h2 className="text-xl font-bold text-slate-900">Periyodik Hatırlatıcı Bekleyen Müşteriler (180+ Gün &amp; KVKK Onaylı)</h2>
+              <div className="divide-y border rounded-xl overflow-hidden bg-slate-50">
+                {reminderEligibleCustomers.map((cust) => {
+                  const daysAgo = getDaysSinceLastJob(cust.lastJobDate);
+                  return (
+                    <div key={cust.id} className="p-4 flex items-center justify-between bg-white">
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-sm">
+                          {cust.name} ({cust.phone}) <span className="text-xs font-mono text-purple-700">({cust.id})</span>
+                        </h4>
+                        <p className="text-xs text-slate-500">
+                          📍 {cust.address} | Son İşlem:{' '}
+                          <strong className="text-purple-700">
+                            {formatDateTR(cust.lastJobDate)} ({daysAgo} gün önce)
+                          </strong>
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => sendWhatsAppMessage('reminder', cust)}
+                          className="bg-emerald-600 text-white font-bold px-3 py-2 rounded-xl text-xs shadow flex items-center space-x-1"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Mesaj Gönder (WP)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => markReminderSent(cust.id)}
+                          className="bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border px-3 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Gönderildi ✔</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => snoozeReminder(cust.id)}
+                          className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold transition"
+                        >
+                          +30 Gün Ertele
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {reminderEligibleCustomers.length === 0 && (
+                  <div className="p-8 text-center text-slate-400 text-xs bg-white">
+                    Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
-
-      <div className="space-y-8 max-w-4xl mx-auto">
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-            <Image className="w-4 h-4 text-emerald-600" />
-            <span>Müşteri Paneli Banner / Görsel URL Yönetimi</span>
-          </h3>
-          <p className="text-xs text-slate-500">imgbb.com üzerinden aldığınız doğrudan PNG resim bağlantısını buraya yapıştırabilirsiniz.</p>
-          <form onSubmit={(e) => handleSaveTemplates(e, 'banner')} className="flex gap-2">
-            <input
-              type="text"
-              value={tempBannerInput}
-              onChange={(e) => setTempBannerInput(e.target.value)}
-              className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50 flex-1"
-              placeholder="https://..."
-            />
-            <button type="submit" className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs shadow">
-              Görsel URL Kaydet
-            </button>
-          </form>
-        </div>
-
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3 mt-4">
-          <h3 className="text-sm font-bold text-slate-900">En Üst Ortak Portal Fotoğrafı (URL)</h3>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder="https://... en üst banner URL"
-              value={portalTopBannerUrl}
-              onChange={(e) => {
-                setPortalTopBannerUrl(e.target.value);
-                localStorage.setItem('pevuno_portal_top_banner', e.target.value);
-              }}
-              className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('pevuno_portal_top_banner', portalTopBannerUrl);
-                saveSupabaseData('portal_top_banner', portalTopBannerUrl);
-              }}
-              className="bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
-            >
-              Üst Fotoğrafı Kaydet
-            </button>
-          </div>
-
-          <div className="space-y-2 pt-3 border-t">
-            <label className="text-xs font-bold text-slate-700 block">
-              Seçili İş Kolu Afişi ({branches.find((b) => b.id === activeBranchId)?.label || activeBranchId})
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="https://... iş kolu banner URL"
-                value={branchBanners[activeBranchId] || ''}
-                onChange={(e) => {
-                  const next = { ...branchBanners, [activeBranchId]: e.target.value };
-                  setBranchBanners(next);
-                  localStorage.setItem('pevuno_branch_banners', JSON.stringify(next));
-                }}
-                className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  localStorage.setItem('pevuno_branch_banners', JSON.stringify(branchBanners));
-                  saveSupabaseData('branch_banners', branchBanners);
-                }}
-                className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
-              >
-                İş Kolu Afişini Kaydet
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <details className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-          <summary className="cursor-pointer text-sm font-bold text-slate-900 select-none">
-            Mesaj Şablonları (Aç / Kapat)
-          </summary>
-          <div className="mt-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">KVKK Onay Mesajı Şablonu</h3>
-                <form onSubmit={(e) => handleSaveTemplates(e, 'kvkk')} className="space-y-2">
-                  <textarea
-                    rows={4}
-                    value={tempKvkkInput}
-                    onChange={(e) => setTempKvkkInput(e.target.value)}
-                    className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
-                  />
-                  <button type="submit" className="w-full bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs shadow">
-                    KVKK Şablonunu Kaydet
-                  </button>
-                </form>
-              </div>
-              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">6 Ay Periyodik Hatırlatıcı Şablonu</h3>
-                <form onSubmit={(e) => handleSaveTemplates(e, 'reminder')} className="space-y-2">
-                  <textarea
-                    rows={4}
-                    value={tempReminderInput}
-                    onChange={(e) => setTempReminderInput(e.target.value)}
-                    className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
-                  />
-                  <button type="submit" className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-xs shadow">
-                    Hatırlatıcı Şablonunu Kaydet
-                  </button>
-                </form>
-              </div>
-              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">Randevu Onay Mesajı Şablonu</h3>
-                <p className="text-[11px] text-slate-500">
-                  Kullanılabilir etiketler: [Müşteri Adı], [İş No], [Tarih], [Saat], [Adres], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar]
-                </p>
-                <form onSubmit={(e) => handleSaveTemplates(e, 'appointment')} className="space-y-2">
-                  <textarea
-                    rows={4}
-                    value={tempAppointmentInput}
-                    onChange={(e) => setTempAppointmentInput(e.target.value)}
-                    className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
-                  />
-                  <button type="submit" className="w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-xs shadow">
-                    Randevu Şablonunu Kaydet
-                  </button>
-                </form>
-              </div>
-              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">Yola Çıkıldı / Servis Bitti Şablonları</h3>
-                <p className="text-[11px] text-slate-500">
-                  Servis Bitti etiketleri: [Müşteri Adı], [İş No], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar], [Ödeme Türü]
-                </p>
-                <form onSubmit={(e) => handleSaveTemplates(e, 'ontheway')} className="space-y-2">
-                  <textarea
-                    rows={2}
-                    value={tempOnTheWayInput}
-                    onChange={(e) => setTempOnTheWayInput(e.target.value)}
-                    className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50"
-                  />
-                  <textarea
-                    rows={2}
-                    value={tempCompletionInput}
-                    onChange={(e) => setTempCompletionInput(e.target.value)}
-                    className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50"
-                  />
-                  <button
-                    type="submit"
-                    onClick={(e) => handleSaveTemplates(e, 'completion')}
-                    className="w-full bg-amber-600 text-white font-bold py-2 rounded-xl text-xs shadow"
-                  >
-                    Servis Şablonlarını Kaydet
-                  </button>
-                </form>
-              </div>
-            </div>
-          </div>
-        </details>
-
-        <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-4">
-          <h2 className="text-xl font-bold text-slate-900">Periyodik Hatırlatıcı Bekleyen Müşteriler (180+ Gün & KVKK Onaylı)</h2>
-          <div className="divide-y border rounded-xl overflow-hidden bg-slate-50">
-            {reminderEligibleCustomers.map((cust) => {
-              const daysAgo = getDaysSinceLastJob(cust.lastJobDate);
-              return (
-                <div key={cust.id} className="p-4 flex items-center justify-between bg-white">
-                  <div>
-                    <h4 className="font-bold text-slate-900 text-sm">
-                      {cust.name} ({cust.phone}) <span className="text-xs font-mono text-purple-700">({cust.id})</span>
-                    </h4>
-                    <p className="text-xs text-slate-500">
-                      📍 {cust.address} | Son İşlem:{' '}
-                      <strong className="text-purple-700">
-                        {formatDateTR(cust.lastJobDate)} ({daysAgo} gün önce)
-                      </strong>
-                    </p>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => sendWhatsAppMessage('reminder', cust)}
-                      className="bg-emerald-600 text-white font-bold px-3 py-2 rounded-xl text-xs shadow flex items-center space-x-1"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Mesaj Gönder (WP)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => markReminderSent(cust.id)}
-                      className="bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border px-3 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Gönderildi ✔</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => snoozeReminder(cust.id)}
-                      className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold transition"
-                    >
-                      +30 Gün Ertele
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-{reminderEligibleCustomers.length === 0 && (
-              <div className="p-8 text-center text-slate-400 text-xs bg-white">
-                Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.
-</div>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </main>
-
+  
       {selectedJobForReceipt && receiptBreakdown && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-6 my-8">
