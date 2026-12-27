@@ -1932,6 +1932,10 @@ Object.entries(clientSelectedItems).forEach(([baseKey, qty]) => {
 });
 const calcRawSubTotal = activeSelectedList.reduce((sum, item) => sum + (item.originalUnitPrice ?? item.unitPrice) * item.qty, 0);
 const calcPromoDiscountAmount = Math.max(0, Number((calcRawSubTotal - calcSubTotal).toFixed(2)));
+const cleanCurrentUserName = getCleanDisplayName(currentUser?.name);
+const roleDisplay = currentUser?.role === 'admin' ? 'Yönetici' : 'Saha';
+const receiptBreakdown = selectedJobForReceipt ? getJobFinancialBreakdown(selectedJobForReceipt) : null;
+const groupedServicesMap = services.reduce((acc, srv) => { const cat = srv.category || 'Genel Alanlar'; if (!acc[cat]) acc[cat] = []; acc[cat].push(srv); return acc; }, {});
 return (
       <div className="min-h-screen bg-slate-100 p-4 sm:p-8 font-sans">
         <div className="max-w-2xl mx-auto space-y-6 bg-white p-6 sm:p-8 rounded-3xl shadow-xl border">
