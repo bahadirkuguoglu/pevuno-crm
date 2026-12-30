@@ -2605,6 +2605,8 @@ return (
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
+                    updateJobs={setJobs}
+onUpdateJob={handleUpdateJob}
                   />
                 );
               })}
@@ -2644,6 +2646,8 @@ handleDeleteJob={handleDeleteJob}
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
+                    updateJobs={setJobs}
+onUpdateJob={handleUpdateJob}
                   />
                 );
               })}
@@ -4385,8 +4389,8 @@ function Rolling14DayCalendar({
     </div>
   );
 }
-function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [] }) {
-  const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
+function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [], updateJobs, onUpdateJob }) {
+const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   useEffect(() => {
