@@ -4679,25 +4679,7 @@ return (
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
               >
                 <option value="">+ Çalışan Ekle...</option>
-{(() => {
-                  const workerList =
-                    typeof workers !== 'undefined' && Array.isArray(workers)
-                      ? workers
-                      : Array.from(
-                          new Set([
-                            ...(job.assignedWorkers || []),
-                            ...((job.workerHakedisDetails || []).map((d) => d.workerName)),
-                          ])
-                        ).map((name) => ({ name }));
-
-                  return workerList
-                    .filter((w) => !(job.assignedWorkers || []).includes(w.name))
-                    .map((w) => (
-                      <option key={w.id || w.name} value={w.name}>
-                        {w.name}
-                      </option>
-                    ));
-                })()}
+{Array.from(new Set([...(job.assignedWorkers || []), ...((job.workerHakedisDetails || []).map((d) => d.workerName))])).map((name) => (<option key={name} value={name}>{name}</option>))}
               </select>
 
               <span className="text-[11px] font-bold text-purple-900 whitespace-nowrap">
