@@ -2605,7 +2605,7 @@ return (
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
-                    updateJobs={setJobs}
+                    updateJobs={updateJobs}
                   />
                 );
               })}
@@ -2644,7 +2644,7 @@ handleDeleteJob={handleDeleteJob}
                     handleAdjustJobItemQty={handleAdjustJobItemQty}
 handleAddJobItem={handleAddJobItem}
                     services={services}
-                    updateJobs={setJobs}
+                    updateJobs={updateJobs}
                   />
                 );
               })}
