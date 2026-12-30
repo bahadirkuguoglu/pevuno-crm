@@ -4705,6 +4705,7 @@ return (
                   if (typeof onUpdateJob === 'function') {
                     onUpdateJob(updatedJob);
                   }
+                  console.log('DEBUG_WORKER', { id: job.id, nextWorkers, nextDetails, uJ: typeof updateJobs, oJ: typeof onUpdateJob });
                   e.target.value = '';
                 }}
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
