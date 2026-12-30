@@ -3602,6 +3602,24 @@ const quoteItemsSummary =
   )}
 </div>      
               <form onSubmit={handleAddOrUpdateService} className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div className="sm:col-span-5">
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">İş Kolu Seçin *</label>
+                <select
+                  value={newService.branchId || activeBranchId || 'koltuk'}
+                  onChange={(e) => {
+                    const selectedBranchId = e.target.value;
+                    setActiveBranchId(selectedBranchId);
+                    setNewService((prev) => ({ ...prev, branchId: selectedBranchId }));
+                  }}
+                  className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
+                >
+                  {branches.map((br) => (
+                    <option key={br.id} value={br.id}>
+                      {br.icon || '📦'} {br.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Grup / Kategori Seçin *</label>
                   {!showCustomCategoryInput ? (
