@@ -4286,7 +4286,7 @@ const quoteItemsSummary =
       )}
     </main>
   
-      {selectedJobForReceipt && receiptBreakdown && (
+{selectedJobForReceipt && receiptBreakdown && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-6 my-8">
             <div ref={receiptRef} className="bg-white p-4 border rounded-2xl space-y-4">
@@ -4343,21 +4343,20 @@ const quoteItemsSummary =
           </div>
         </div>
       )}
-      </div>
-     </div>          
+    </div>
   );
+}
 
-function Rolling14DayCalendar(props) {
-  const {
-    jobs = [],
-    weekOffset = 0,
-    onChangeWeekOffset,
-    selectedDay,
-    onSelectDay,
-    currentUser,
-    onlyWorkerJobs = false,
-    onSelectJob,
-  } = props;
+function Rolling14DayCalendar({
+  jobs = [],
+  weekOffset = 0,
+  onChangeWeekOffset,
+  selectedDay,
+  onSelectDay,
+  currentUser,
+  onlyWorkerJobs = false,
+  onSelectJob,
+}) {
   const baseMonday = getMondayOfWeek(new Date());
   baseMonday.setDate(baseMonday.getDate() + weekOffset * 14);
 
@@ -4410,7 +4409,7 @@ function Rolling14DayCalendar(props) {
     }
     return 'bg-amber-100 text-amber-800 border-amber-300';
   };
-
+          
   return (
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
