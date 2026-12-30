@@ -100,11 +100,11 @@ const DEFAULT_KVKK_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*)
 
 const DEFAULT_REMINDER_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nPevuno Solution ailesi olarak son profesyonel temizlik hizmetimizin üzerinden yaklaşık 6 ay geçtiğini fark ettik. Evinizde/iş yerinizde hijyeni tazelemek ve periyodik bakım randevusu oluşturmak ister misiniz? 🧼✨\nSağlıklı günler dileriz!`;
 
-const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* profesyonel temizlik randevunuz başarıyla oluşturulmuştur! 🧼\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz! 🌿`;
+const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* [İş Kolları] randevunuz başarıyla oluşturulmuştur! 🌿\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz! 🌿`;
 
 const DEFAULT_ON_THE_WAY_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n🚗 *PEVUNO SOLUTION* ekibimiz (*[Ekip]*) adresinize doğru yola çıkmıştır.\n📋 *İş No:* [İş No]\n📍 *Adres:* [Adres]\n\nGörüşmek üzere! 🧼✨`;
 
-const DEFAULT_COMPLETION_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* profesyonel temizlik hizmetimiz ve ödeme işleminiz tamamlanmıştır.\n📋 *İş No:* [İş No]\n👷 Ekibimiz: *[Ekip]*\n[İndirim Detayı]💳 *Tahsil Edilen Tutar:* [Tutar] TL ([Ödeme Türü])\n\nBizi tercih ettiğiniz için teşekkür ederiz! 🧼🚿`;
+const DEFAULT_COMPLETION_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* [İş Kolları] hizmetimiz ve ödeme işleminiz tamamlanmıştır.\n📋 *İş No:* [İş No]\n👷 Ekibimiz: *[Ekip]*\n[İndirim Detayı]💳 *Tahsil Edilen Tutar:* [Tutar] TL ([Ödeme Türü])\n\nBizi tercih ettiğiniz için teşekkür ederiz! 🌿`;
 
 const DEFAULT_WORKER_ASSIGN_TEMPLATE = `Merhaba *[Personel Adı]*,\n\nYeni bir iş ataması yapılmıştır! 🧼\n📋 *İş No:* [İş No]\n👤 *Müşteri:* [Müşteri Adı] ([Telefon])\n📍 *Adres:* [Adres]\n📅 *Tarih/Saat:* [Tarih] - [Saat]\n🛠️ *Hizmetler:* [Hizmetler]\n💵 *Hakedişiniz:* [Hakediş] TL\n\nİyi çalışmalar!`;
 
@@ -1578,6 +1578,34 @@ const category =
     const jobId = data.id || 'JOB-0000';
     const dateFormatted = formatDateTR(data.date);
     const fin = getJobFinancialBreakdown(data);
+    const jobItems = Array.isArray(data?.items) ? data.items : [];
+const branchIds = Array.from(
+  new Set(
+    [
+      ...jobItems.map((it) => it?.branchId || getServiceBranchId(it, branches)),
+      data?.branchId,
+    ].filter(Boolean)
+  )
+);
+
+const branchLabels = branchIds.map(
+  (id) => branches.find((b) => b.id === id)?.label || id
+);
+
+const joinedBranches =
+  branchLabels.length <= 1
+    ? branchLabels[0] || ''
+    : `${branchLabels.slice(0, -1).join(', ')} ve ${branchLabels[branchLabels.length - 1]}`;
+
+const appointmentBranchText = joinedBranches
+  ? branchLabels.length > 1
+    ? `${joinedBranches} randevularınız`
+    : `${joinedBranches} randevunuz`
+  : 'randevunuz';
+
+const completionBranchText = joinedBranches
+  ? `${joinedBranches} hizmetimiz`
+  : 'hizmetimiz';
     const discountDetailLine = fin.discountAmount > 0
       ? `💰 *Ara Toplam:* ${fin.subtotal} TL\n🏷️ *Uygulanan İndirim${fin.discountLabel ? ` (${fin.discountLabel})` : ''}:* -${fin.discountAmount} TL\n`
       : '';
@@ -1587,6 +1615,8 @@ const category =
         tpl = tpl.replace(/💳 \*Toplam Tutar:\*/g, `[İndirim Detayı]💳 *Toplam Tutar:*`);
       }
       msg = tpl
+        .replace(/\[İş Kolları\]/g, joinedBranches ? `${joinedBranches} ` : '')
+      .replace(/profesyonel temizlik\s*/gi, joinedBranches ? `${joinedBranches} ` : '')
         .replace(/\[Müşteri Adı\]/g, data.customerName)
         .replace(/\[Müşteri No\]/g, custId)
         .replace(/\[İş No\]/g, jobId)
@@ -1614,6 +1644,8 @@ const category =
         tpl = tpl.replace(/💳 \*Tahsil Edilen Tutar:\*/g, `[İndirim Detayı]💳 *Tahsil Edilen Tutar:*`);
       }
       msg = tpl
+        .replace(/\[İş Kolları\]/g, joinedBranches ? `${joinedBranches} ` : '')
+      .replace(/profesyonel temizlik\s*/gi, joinedBranches ? `${joinedBranches} ` : '')
         .replace(/\[Müşteri Adı\]/g, data.customerName)
         .replace(/\[Müşteri No\]/g, custId)
         .replace(/\[İş No\]/g, jobId)
