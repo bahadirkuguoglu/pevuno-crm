@@ -4618,7 +4618,6 @@ if (typeof onUpdateJob === 'function') {
    } else if (typeof updateJobs === 'function' && Array.isArray(jobs)) {
      updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j)));
    }
-                };
 
                 return (
                   <div key={wIdx} className="flex items-center gap-1.5">
