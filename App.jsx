@@ -4629,7 +4629,6 @@ return (
                           current.push({ workerName: wName, amount: cleanAmount });
                         }
                         job.workerHakedisDetails = current;
-                        onSaveClick(false);
                       }}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
@@ -4645,7 +4644,6 @@ return (
                         );
                         job.assignedWorkers = nextWorkers;
                         job.workerHakedisDetails = nextDetails;
-                        onSaveClick(false);
                       }}
                       className="px-2 py-1 text-xs font-extrabold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg bg-white"
                     >
@@ -4673,14 +4671,12 @@ return (
                   }
                   job.assignedWorkers = nextWorkers;
                   job.workerHakedisDetails = currentDetails;
-                  onSaveClick(false);
                   e.target.value = '';
                 }}
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
               >
                 <option value="">+ Çalışan Ekle...</option>
-{(() => { const raw = (typeof window !== 'undefined' && (window.__CRM_USERS__ || window.users || window.workers)) || (() => { try { const keys = Object.keys(localStorage).filter(k => /user|staff|worker|personel|auth|pevuno/i.test(k)); for (const k of keys) { const parsed = JSON.parse(localStorage.getItem(k) || 'null'); const arr = Array.isArray(parsed) ? parsed : (parsed && (parsed.users || parsed.workers || parsed.staff || parsed.items)); if (Array.isArray(arr) && arr.length && typeof arr[0] === 'object' && (arr[0].name || arr[0].fullName || arr[0].username)) return arr; } } catch {} return []; })(); const names = Array.from(new Set([...(raw || []).map(u => typeof u === 'string' ? u : (u?.name || u?.fullName || u?.workerName || '')), ...(job.assignedWorkers || []), ...((job.workerHakedisDetails || []).map(d => d.workerName))])).filter(Boolean); return names.map((name) => (<option key={name} value={name}>{name}</option>)); })()}              </select>
-
+{Array.from(new Set([...(job.assignedWorkers || []), ...((job.workerHakedisDetails || []).map((d) => d.workerName)), ...((typeof document !== 'undefined') ? Array.from(document.querySelectorAll('h3, h4, strong, p, span, div')).map((el) => { const t = (el.textContent || '').trim(); const m = t.match(/^([A-ZÇĞİÖŞÜ][a-zçğıöşü]+(?:\s+[A-ZÇĞİÖŞÜ][a-zçğıöşü]+)+)\s*\((Yönetici|Saha|Admin|Worker)\)$/); return m ? m[1] : ''; }).filter(Boolean) : []), ...((typeof window !== 'undefined' && Array.isArray(window.__CRM_USERS__)) ? window.__CRM_USERS__ : [])])).map((name) => (<option key={name} value={name}>{name}</option>))}
               <span className="text-[11px] font-bold text-purple-900 whitespace-nowrap">
                 Toplam:{' '}
                 {(job.workerHakedisDetails || [])
