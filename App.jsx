@@ -722,7 +722,7 @@ cloudTopBanner,
           return merged;
         });
       }
-      
+      syncWorkersWindow(cloudWorkers);
       if (cloudJobs && Array.isArray(cloudJobs)) { 
         setJobs(prevJobs => {
           if (isMutatingRef.current) return prevJobs;
@@ -822,6 +822,7 @@ cloudTopBanner,
     isMutatingRef.current = true;
     setter(newValue);
     localStorage.setItem(storageKey, JSON.stringify(newValue));
+    if (key === 'workers') syncWorkersWindow(newValue);
     try {
       await saveSupabaseData(key, newValue);
     } finally {
@@ -833,6 +834,13 @@ cloudTopBanner,
   const updateServices = (newServ) => commitChange('services', newServ, setServices, 'pevuno_services');
   const updateWorkers = (newWork) => commitChange('workers', newWork, setWorkers, 'pevuno_workers');
   const updateJobs = (newJbs) => commitChange('jobs', newJbs, setJobs, 'pevuno_jobs');
+  const syncWorkersWindow = (list) => {
+  if (typeof window !== 'undefined' && Array.isArray(list)) {
+    window.__CRM_USERS__ = list
+      .map((w) => (typeof w === 'string' ? w : (w?.name || w?.fullName || w?.username || '')))
+      .filter(Boolean);
+  }
+};
   const updateCustomers = (newCust) => commitChange('customers', newCust, setCustomers, 'pevuno_customers');
   const updateNextCustId = (newVal) => commitChange('next_cust_id', newVal, setNextCustIdNum, 'pevuno_next_cust_id');
   const updateNextJobId = (newVal) => commitChange('next_job_id', newVal, setNextJobIdNum, 'pevuno_next_job_id');
@@ -4561,7 +4569,7 @@ return (
             }}
             className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 text-[11px] font-bold"
           >
-            İşi Sil
+İşi Sil
           </button>
         </div>
         <div className="pt-1.5 mt-1 border-t border-slate-200 space-y-0.5 text-right">
@@ -4601,6 +4609,18 @@ return (
                 const detail = details.find((d) => d.workerName === wName);
                 const amountVal = detail ? (Number(detail.amount) || 0) : 0;
 
+                const updateWorkersAndDetails = (nextWorkers, nextDetails) => {
+                  job.assignedWorkers = nextWorkers;
+                  job.workerHakedisDetails = nextDetails;
+                  if (typeof onUpdateJob === 'function') {
+                    onUpdateJob({
+                      ...job,
+                      assignedWorkers: nextWorkers,
+                      workerHakedisDetails: nextDetails,
+                    });
+                  }
+                };
+
                 return (
                   <div key={wIdx} className="flex items-center gap-1.5">
                     <button
@@ -4619,16 +4639,13 @@ return (
                       value={amountVal}
                       onChange={(e) => {
                         const cleanAmount = Math.max(0, Number(e.target.value) || 0);
-                        const current = Array.isArray(job.workerHakedisDetails)
-                          ? [...job.workerHakedisDetails]
-                          : [];
+                        const current = details.map((d) => ({ ...d }));
                         const idx = current.findIndex((d) => d.workerName === wName);
-                        if (idx >= 0) {
-                          current[idx] = { ...current[idx], amount: cleanAmount };
-                        } else {
-                          current.push({ workerName: wName, amount: cleanAmount });
-                        }
-                        job.workerHakedisDetails = current;
+                        const nextDetails =
+                          idx >= 0
+                            ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d))
+                            : [...current, { workerName: wName, amount: cleanAmount }];
+                        updateWorkersAndDetails([...(job.assignedWorkers || [])], nextDetails);
                       }}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
@@ -4639,11 +4656,8 @@ return (
                       title="Personeli çıkar"
                       onClick={() => {
                         const nextWorkers = (job.assignedWorkers || []).filter((n) => n !== wName);
-                        const nextDetails = (job.workerHakedisDetails || []).filter(
-                          (d) => d.workerName !== wName
-                        );
-                        job.assignedWorkers = nextWorkers;
-                        job.workerHakedisDetails = nextDetails;
+                        const nextDetails = details.filter((d) => d.workerName !== wName);
+                        updateWorkersAndDetails(nextWorkers, nextDetails);
                       }}
                       className="px-2 py-1 text-xs font-extrabold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg bg-white"
                     >
@@ -4664,32 +4678,40 @@ return (
                   if (currentWorkers.includes(selectedName)) return;
                   const nextWorkers = [...currentWorkers, selectedName];
                   const currentDetails = Array.isArray(job.workerHakedisDetails)
-                    ? [...job.workerHakedisDetails]
+                    ? job.workerHakedisDetails.map((d) => ({ ...d }))
                     : [];
-                  if (!currentDetails.some((d) => d.workerName === selectedName)) {
-                    currentDetails.push({ workerName: selectedName, amount: 0 });
-                  }
+                  const nextDetails = currentDetails.some((d) => d.workerName === selectedName)
+                    ? currentDetails
+                    : [...currentDetails, { workerName: selectedName, amount: 0 }];
+
                   job.assignedWorkers = nextWorkers;
-                  job.workerHakedisDetails = currentDetails;
+                  job.workerHakedisDetails = nextDetails;
+                  if (typeof onUpdateJob === 'function') {
+                    onUpdateJob({
+                      ...job,
+                      assignedWorkers: nextWorkers,
+                      workerHakedisDetails: nextDetails,
+                    });
+                  }
                   e.target.value = '';
                 }}
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
               >
-<option value="">+ Çalışan Ekle...</option>
-          {Array.from(
-            new Set([
-              ...(job.assignedWorkers || []),
-              ...((job.workerHakedisDetails || []).map((d) => d.workerName)),
-              ...(typeof window !== 'undefined' && Array.isArray(window.__CRM_USERS__) ? window.__CRM_USERS__ : []),
-            ])
-          )
-            .filter(Boolean)
-            .map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-                </select>
+                <option value="">+ Çalışan Ekle...</option>
+                {Array.from(
+                  new Set([
+                    ...(job.assignedWorkers || []),
+                    ...((job.workerHakedisDetails || []).map((d) => d.workerName)),
+                    ...(typeof window !== 'undefined' && Array.isArray(window.__CRM_USERS__) ? window.__CRM_USERS__ : []),
+                  ])
+                )
+                  .filter(Boolean)
+                  .map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+              </select>
               <span className="text-[11px] font-bold text-purple-900 whitespace-nowrap">
                 Toplam:{' '}
                 {(job.workerHakedisDetails || [])
