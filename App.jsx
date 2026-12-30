@@ -2311,7 +2311,7 @@ return (
           )}
         </>
       );
-    })()}
+   })()
 
 if (!currentUser && !showPortalDirectly && activeTab !== 'client-portal') {
     return (
