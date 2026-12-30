@@ -4643,8 +4643,7 @@ if (typeof onUpdateJob === 'function') {
                           idx >= 0
                             ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d))
                             : [...current, { workerName: wName, amount: cleanAmount }];
-                        updateWorkersAndDetails([...(job.assignedWorkers || [])], nextDetails);
-                        setJobs && setJobs(prev => prev.map(j => j.id === job.id ? { ...j, workerHakedisDetails: nextDetails } : j));
+if (typeof updateJobs === 'function' && Array.isArray(jobs)) { updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: [...(job.assignedWorkers || [])], workerHakedisDetails: nextDetails } : j))); }
                       }}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
@@ -4683,8 +4682,6 @@ if (typeof onUpdateJob === 'function') {
                     ? currentDetails
                     : [...currentDetails, { workerName: selectedName, amount: 0 }];
 
-                  job.assignedWorkers = nextWorkers;
-                  job.workerHakedisDetails = nextDetails;
                   if (typeof onUpdateJob === 'function') {
                     onUpdateJob({
                       ...job,
@@ -4692,6 +4689,7 @@ if (typeof onUpdateJob === 'function') {
                       workerHakedisDetails: nextDetails,
                     });
                   }
+                  if (typeof updateJobs === 'function' && Array.isArray(jobs)) { updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j))); }
                   e.target.value = '';
                 }}
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
