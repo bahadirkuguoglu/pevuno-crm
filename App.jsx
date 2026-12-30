@@ -4346,7 +4346,6 @@ const quoteItemsSummary =
       </div>
      </div>          
   );
-}
 
 function Rolling14DayCalendar({
   jobs = [],
