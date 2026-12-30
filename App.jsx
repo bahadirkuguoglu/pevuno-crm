@@ -4343,7 +4343,7 @@ const quoteItemsSummary =
           </div>
         </div>
       )}
-    </div>
+</div>
   );
 }
 
