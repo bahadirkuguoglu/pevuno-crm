@@ -4609,19 +4609,15 @@ return (
                 const detail = details.find((d) => d.workerName === wName);
                 const amountVal = detail ? (Number(detail.amount) || 0) : 0;
 
-                const updateWorkersAndDetails = (nextWorkers, nextDetails) => {
-                  job.assignedWorkers = nextWorkers;
-                  job.workerHakedisDetails = nextDetails;
-                  if (typeof onUpdateJob === 'function') {
-                    onUpdateJob({
-                      ...job,
-                      assignedWorkers: nextWorkers,
-                      workerHakedisDetails: nextDetails,
-                    });
-                  }
-                  if (typeof updateJobs === 'function') {
-updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j)));
-}
+if (typeof onUpdateJob === 'function') {
+     onUpdateJob({
+       ...job,
+       assignedWorkers: nextWorkers,
+       workerHakedisDetails: nextDetails,
+     });
+   } else if (typeof updateJobs === 'function' && Array.isArray(jobs)) {
+     updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j)));
+   }
                 };
 
                 return (
@@ -4649,6 +4645,7 @@ updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorke
                             ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d))
                             : [...current, { workerName: wName, amount: cleanAmount }];
                         updateWorkersAndDetails([...(job.assignedWorkers || [])], nextDetails);
+                        setJobs && setJobs(prev => prev.map(j => j.id === job.id ? { ...j, workerHakedisDetails: nextDetails } : j));
                       }}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
