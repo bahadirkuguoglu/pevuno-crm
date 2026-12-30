@@ -4644,16 +4644,13 @@ return (
                       min="0"
                       step="50"
                       value={amountVal}
-                      onChange={(e) => {
-                        const cleanAmount = Math.max(0, Number(e.target.value) || 0);
-                        const current = details.map((d) => ({ ...d }));
-                        const idx = current.findIndex((d) => d.workerName === wName);
-                        const nextDetails =
-                          idx >= 0
-                            ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d))
-                            : [...current, { workerName: wName, amount: cleanAmount }];
-                        applyJobUpdate([...(job.assignedWorkers || [])], nextDetails);
-                      }}
+onChange={(e) => {
+  const cleanAmount = Math.max(0, Number(e.target.value) || 0);
+  const current = details.map((d) => ({ ...d }));
+  const idx = current.findIndex((d) => d.workerName === wName);
+  const nextDetails = idx >= 0 ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d)) : [...current, { workerName: wName, amount: cleanAmount }];
+  applyJobUpdate([...(job.assignedWorkers || [])], nextDetails);
+}}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
                     />
@@ -4691,23 +4688,21 @@ return (
                     ? currentDetails
                     : [...currentDetails, { workerName: selectedName, amount: 0 }];
 
-                  const updatedJob = {
-                    ...job,
-                    assignedWorkers: nextWorkers,
-                    workerHakedisDetails: nextDetails,
-                  };
-                  if (typeof updateJobs === 'function') {
-                    updateJobs((prev) =>
-                      Array.isArray(prev)
-                        ? prev.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j))
-                        : prev
-                    );
-                  }
-                  if (typeof onUpdateJob === 'function') {
-                    onUpdateJob(updatedJob);
-                  }
-                  console.log('DEBUG_WORKER', { id: job.id, nextWorkers, nextDetails, uJ: typeof updateJobs, oJ: typeof onUpdateJob });
-                  e.target.value = '';
+const updatedJob = { ...job, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails };
+if (typeof updateJobs === 'function') {
+  updateJobs((prev) => Array.isArray(prev) ? prev.map((j) => (j.id === job.id ? updatedJob : j)) : prev);
+}
+window.dispatchEvent(new CustomEvent('pevuno-job-updated', { detail: updatedJob }));
+                  try {
+  const raw = localStorage.getItem('pevuno_jobs') || localStorage.getItem('jobs');
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      localStorage.setItem('pevuno_jobs', JSON.stringify(parsed.map((j) => (j.id === job.id ? updatedJob : j))));
+    }
+  }
+} catch (_) {}
+e.target.value = '';
                 }}
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
               >
