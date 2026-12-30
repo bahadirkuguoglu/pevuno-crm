@@ -2606,7 +2606,6 @@ handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
                     updateJobs={setJobs}
-onUpdateJob={handleUpdateJob}
                   />
                 );
               })}
@@ -2644,7 +2643,6 @@ onUpdateJob={handleUpdateJob}
                     setSelectedJobForReceipt={setSelectedJobForReceipt}
                     handleAdjustJobItemQty={handleAdjustJobItemQty}
 handleAddJobItem={handleAddJobItem}
-handleDeleteJob={handleDeleteJob}
                     services={services}
                     updateJobs={setJobs}
 onUpdateJob={handleUpdateJob}
