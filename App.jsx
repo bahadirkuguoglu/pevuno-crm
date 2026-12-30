@@ -98,15 +98,16 @@ const DEFAULT_PORTAL_BANNER = "https://i.ibb.co/wZnLyNBT/PVN-FL-10-11-2026.png";
 
 const DEFAULT_KVKK_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nEvinizde/iş yerinizde hijyeni her zaman üst düzeyde tutabilmeniz için, son profesyonel temizliğinizin üzerinden geçecek olan *6 aylık periyotlarda size özel hatırlatma yapmamızı ve randevu oluşturmamızı ister misiniz?* 🧼✨\nPeriyodik hatırlatmaların yapılabilmesi ve KVKK kapsamındaki bilgilendirmeyi kabul ediyorsanız, bu mesaja hemen *"ONAYLIYORUM"* yazarak yanıt verebilirsiniz.\nSağlıklı ve hijyenik günler dileriz.\nPevuno Solution`;
 
-const DEFAULT_REMINDER_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nPevuno Solution ailesi olarak son hizmetimizin üzerinden yaklaşık 6 ay geçtiğini fark ettik. Periyodik bakım veya yeni randevu oluşturmak ister misiniz? 🧼✨\nSağlıklı günler dileriz!`;
+const DEFAULT_REMINDER_TEMPLATE = `Merhaba *[Müşteri Adı]* (ID: *[Müşteri No]*),\nPevuno Solution ailesi olarak son profesyonel temizlik hizmetimizin üzerinden yaklaşık 6 ay geçtiğini fark ettik. Evinizde/iş yerinizde hijyeni tazelemek ve periyodik bakım randevusu oluşturmak ister misiniz? 🧼✨\nSağlıklı günler dileriz!`;
 
-const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* [Kategori] randevunuz başarıyla oluşturulmuştur!\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz!`;
+const DEFAULT_APPOINTMENT_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* profesyonel temizlik randevunuz başarıyla oluşturulmuştur! 🧼\n📋 *İş No:* [İş No]\n📅 *Tarih / Saat:* [Tarih] - [Saat]\n📍 *Adres:* [Adres]\n👷 *Görevli Ekip:* [Ekip]\n\n[İndirim Detayı]💳 *Toplam Tutar:* [Tutar] TL\n\nBelirtilen saatte görüşmek üzere iyi günler dileriz! 🌿`;
 
 const DEFAULT_ON_THE_WAY_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n🚗 *PEVUNO SOLUTION* ekibimiz (*[Ekip]*) adresinize doğru yola çıkmıştır.\n📋 *İş No:* [İş No]\n📍 *Adres:* [Adres]\n\nGörüşmek üzere! 🧼✨`;
 
-const DEFAULT_COMPLETION_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* hizmetimiz ve ödeme işleminiz tamamlanmıştır.\n📋 *İş No:* [İş No]\n👷 Ekibimiz: *[Ekip]*\n[İndirim Detayı]💳 *Tahsil Edilen Tutar:* [Tutar] TL ([Ödeme Türü])\n\nBizi tercih ettiğiniz için teşekkür ederiz! 🧼🚿`;
+const DEFAULT_COMPLETION_TEMPLATE = `Merhaba *[Müşteri Adı]*,\n\n✨ *PEVUNO SOLUTION* profesyonel temizlik hizmetimiz ve ödeme işleminiz tamamlanmıştır.\n📋 *İş No:* [İş No]\n👷 Ekibimiz: *[Ekip]*\n[İndirim Detayı]💳 *Tahsil Edilen Tutar:* [Tutar] TL ([Ödeme Türü])\n\nBizi tercih ettiğiniz için teşekkür ederiz! 🧼🚿`;
 
 const DEFAULT_WORKER_ASSIGN_TEMPLATE = `Merhaba *[Personel Adı]*,\n\nYeni bir iş ataması yapılmıştır! 🧼\n📋 *İş No:* [İş No]\n👤 *Müşteri:* [Müşteri Adı] ([Telefon])\n📍 *Adres:* [Adres]\n📅 *Tarih/Saat:* [Tarih] - [Saat]\n🛠️ *Hizmetler:* [Hizmetler]\n💵 *Hakedişiniz:* [Hakediş] TL\n\nİyi çalışmalar!`;
+
 const formatDateTR = (dateStr) => {
   if (!dateStr) return '--.--.----';
   const parts = dateStr.split('-');
@@ -216,23 +217,13 @@ const calculateUpdatedJobTotals = (job, nextItems) => {
     (sum, item) => sum + ((Number(item.qty) || 0) * (Number(item.durationMinutes) || 0)),
     0
   );
-  const crewCount = Math.max(1, Number(job?.crewCount || job?.assignedStaffIds?.length || 1));
-const adjustedDurationMinutes = calcDurationMin(estimatedDurationMinutes, crewCount);
-  const hakedisRate = Math.max(0, Number(job?.hakedisRate ?? 0));
-const hakedisAmount = Number(((totalAmount * hakedisRate) / 100).toFixed(2));
-const perCrewHakedis = Number((hakedisAmount / crewCount).toFixed(2));
-  
+
   return {
     subtotal,
     discountAmount,
     kdvAmount,
     totalAmount,
     estimatedDurationMinutes,
-    crewCount,
-hakedisRate,
-hakedisAmount,
-perCrewHakedis,
-    adjustedDurationMinutes,
   };
 };
 const formatWhatsAppPhone = (rawPhone = '') => {
@@ -253,49 +244,26 @@ const buildOrderUpdateWhatsAppUrl = (job, totals) => {
       return `- ${itemName} x${qty}`;
     })
     .join('\n');
-  const categoryLabel =
-  job?.categoryName ||
-  job?.category ||
-  job?.serviceCategory ||
-  job?.branchName ||
-  job?.items?.[0]?.category ||
-  'Hizmet';
-
-const text = [
-  `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
-  `#${job?.id} numaralı ${categoryLabel} randevunuz/siparişiniz güncellenmiştir.`,
-  lines ? `Kalemler:\n${lines}` : '',
-  `Tahmini Süre: ${totals.adjustedDurationMinutes ?? totals.estimatedDurationMinutes} dk`,
-  `Net Tutar: ${totals.totalAmount} TL`,
-]
-  .filter(Boolean)
-  .join('\n');
+  const text = [
+    `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
+    `#${job?.id} numaralı randevu/siparişiniz güncellenmiştir.`,
+    lines ? `Kalemler:\n${lines}` : '',
+    `Tahmini Süre: ${totals.estimatedDurationMinutes} dk`,
+    `Net Tutar: ${totals.totalAmount} TL`,
+  ]
+    .filter(Boolean)
+    .join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 };
 
 const buildOrderCancelWhatsAppUrl = (job) => {
   const phone = formatWhatsAppPhone(job?.phone);
-  const categoryLabel =
-    job?.categoryName ||
-    job?.category ||
-    job?.serviceCategory ||
-    job?.branchName ||
-    job?.items?.[0]?.category ||
-    'Hizmet';
   const text = [
     `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
-    `#${job?.id} numaralı ${categoryLabel} randevunuzun iptal edildiğini bilgilerinize sunarız.`,
+    `#${job?.id} numaralı randevunuzun iptal edildiğini bilgilerinize sunarız.`,
     'Yeni bir tarih veya hizmet talebiniz olursa memnuniyetle yardımcı olabiliriz. PEVUNO SOLUTION',
   ].join('\n');
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-  };
-const calcDurationMin = (baseMinutes, crewCount) => {
-  const crew = Math.max(1, Number(crewCount) || 1);
-  const base = Math.max(0, Number(baseMinutes) || 0);
-  const setup = Math.min(30, base);
-  const work = Math.max(0, base - setup);
-  const raw = setup + work / Math.pow(crew, 0.8);
-  return Math.max(60, Math.ceil(raw / 30) * 30);
 };
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -349,29 +317,6 @@ const setBranchCapacity = (branchId, count) => {
   setBranchCapacities(next);
   localStorage.setItem('pevuno_branch_capacities', JSON.stringify(next));
   if (typeof saveSupabaseData === 'function') saveSupabaseData('branch_capacities', next);
-};
-  const getSlotCapacity = (slotCapacities, dateKey, slotKey, branchKey = 'koltuk') => {
-  const val = Number(slotCapacities?.[`${branchKey}__${dateKey}`]?.[slotKey] ?? slotCapacities?.[dateKey]?.[slotKey] ?? 1);
-  return Number.isFinite(val) ? Math.max(0, Math.min(99, Math.floor(val))) : 1;
-};
-const [slotCapacities, setSlotCapacities] = useState(() => {
-  try {
-    return JSON.parse(localStorage.getItem('pevuno_slot_capacities') || '{}');
-  } catch {
-    return {};
-  }
-});
-
-const setSlotCapacity = (dateKey, slotKey, count, branchKey = 'koltuk') => {
-  const safe = Math.max(0, Math.min(99, Math.floor(Number(count) || 0)));
-  setSlotCapacities((prev) => {
-    const dayKey = `${branchKey}__${dateKey}`;
-    const nextDay = { ...(prev?.[dayKey] || {}), [slotKey]: safe };
-    const next = { ...prev, [dayKey]: nextDay };
-    localStorage.setItem('pevuno_slot_capacities', JSON.stringify(next));
-    if (typeof saveSupabaseData === 'function') saveSupabaseData('slot_capacities', next);
-    return next;
-  });
 };
   const [promoCodes, setPromoCodes] = useState(() => {
   try {
@@ -511,8 +456,7 @@ const pickAvailableWorkersForJob = ({
   slotTime,
   requiredMinutes,
   branchId,
-  bookedRanges = [],
-  overrideCapacity = null
+  bookedRanges = []
 ) => {
   if (isDayBlockedForBranch(dateIso, branchId, manualBlockedDays)) return false;
 
@@ -527,7 +471,7 @@ const pickAvailableWorkersForJob = ({
     if (manualBlockedSlots.includes(`${dateIso}|${DAY_30MIN_SLOTS[i]}`)) return false;
   }
 
-  const capacity = Math.max(1, Number(overrideCapacity ?? getBranchCapacity(branchId)) || 1);
+  const capacity = getBranchCapacity(branchId);
 
   for (let i = startIdx; i < startIdx + neededSlots; i++) {
     const sliceStart = slotToMinutes(DAY_30MIN_SLOTS[i]);
@@ -535,7 +479,7 @@ const pickAvailableWorkersForJob = ({
     const overlappingJobs = bookedRanges.filter(
       (r) =>
         r.date === dateIso &&
-        (r.branchId || r.branch_id || r.branch || 'koltuk') === (branchId || 'koltuk') &&
+        (r.branchId || 'koltuk') === (branchId || 'koltuk') &&
         sliceStart < r.endMin &&
         sliceEnd > r.startMin
     ).length;
@@ -1365,62 +1309,7 @@ const targetId = String(jobId);
       }
     }
   };
-const handleUpdateJobWorkersAndHakedis = async (jobId, nextDetails) => {
-    isMutatingRef.current = true;
-    try {
-      const cleaned = (Array.isArray(nextDetails) ? nextDetails : [])
-        .filter((d) => d && d.workerName)
-        .map((d) => ({ workerName: d.workerName, amount: Number(d.amount) || 0 }));
-      const nextWorkers = cleaned.map((d) => d.workerName);
-      const nextTotal = cleaned.reduce((sum, d) => sum + d.amount, 0);
-      const updated = jobs.map((j) =>
-        j.id === jobId
-          ? {
-              ...j,
-              assignedWorkers: nextWorkers.length > 0 ? nextWorkers : ['Saha Ekibi'],
-              workerHakedisDetails: cleaned,
-              totalWorkerHakedis: nextTotal,
-            }
-          : j
-      );
-      setJobs(updated);
-      localStorage.setItem('pevuno_jobs', JSON.stringify(updated));
-      await saveSupabaseData('jobs', updated);
-    } finally {
-      setTimeout(() => { isMutatingRef.current = false; }, 3000);
-    }
-  };
-  const handleUpdateJobDiscount = async (jobId, discountAmount) => {
-    isMutatingRef.current = true;
-    try {
-      const safeDiscount = Math.max(0, Number(discountAmount) || 0);
-      const updated = jobs.map((j) => {
-        if (j.id !== jobId) return j;
-        const itemsSubtotal = Array.isArray(j.items)
-          ? j.items.reduce((sum, it) => sum + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0), 0)
-          : Number(j.subtotal) || Number(j.totalAmount) || 0;
-        const appliedDiscount = Math.min(itemsSubtotal, safeDiscount);
-        const afterDiscount = Math.max(0, itemsSubtotal - appliedDiscount);
-        const kdvRate = Number(j.kdvRate) || 20;
-        const kdvAmount = j.includeKdv ? Number((afterDiscount * (kdvRate / 100)).toFixed(2)) : 0;
-        const nextTotal = Number((afterDiscount + kdvAmount).toFixed(2));
-        return {
-          ...j,
-          subtotal: itemsSubtotal,
-          discountType: appliedDiscount > 0 ? 'amount' : 'none',
-          discountValue: appliedDiscount,
-          discountAmount: appliedDiscount,
-          kdvAmount,
-          totalAmount: nextTotal,
-        };
-      });
-      setJobs(updated);
-      localStorage.setItem('pevuno_jobs', JSON.stringify(updated));
-      await saveSupabaseData('jobs', updated);
-    } finally {
-      setTimeout(() => { isMutatingRef.current = false; }, 3000);
-    }
-  };
+
   const handleSaveJobPaymentAndComplete = async (jobId, paymentDetailsArray, isCompleted) => {
     isMutatingRef.current = true;
     try {
@@ -1689,21 +1578,9 @@ const category =
     const jobId = data.id || 'JOB-0000';
     const dateFormatted = formatDateTR(data.date);
     const fin = getJobFinancialBreakdown(data);
-    const categoryText =
-  (typeof normalizeCategoryName === 'function' ? normalizeCategoryName(data, services) : '') ||
-  data?.categoryName ||
-  data?.category ||
-  data?.branchName ||
-      data?.items?.[0]?.category ||
-  branches?.find((b) => b.id === (data?.branchId || 'koltuk'))?.label ||
-  'Koltuk Yıkama';
-
-const discountAmt = Number(fin?.discountAmount ?? data?.discountAmount ?? 0);
-const discountRate = Number(data?.discountRate ?? data?.discountPercent ?? 0);
-const discountDetailLine =
-  discountAmt > 0
-    ? `💰 *Ara Toplam:* ${fin?.subtotal ?? data?.subtotal ?? 0} TL\n🏷️ *İndirim${discountRate > 0 ? ` (%${discountRate})` : fin?.discountLabel ? ` (${fin.discountLabel})` : ''}:* -${discountAmt} TL\n`
-    : '';
+    const discountDetailLine = fin.discountAmount > 0
+      ? `💰 *Ara Toplam:* ${fin.subtotal} TL\n🏷️ *Uygulanan İndirim${fin.discountLabel ? ` (${fin.discountLabel})` : ''}:* -${fin.discountAmount} TL\n`
+      : '';
     if (type === 'appointment') {
       let tpl = appointmentTemplate;
       if (fin.discountAmount > 0 && !tpl.includes('[İndirim Detayı]') && !tpl.includes('[İndirim]')) {
@@ -1712,7 +1589,6 @@ const discountDetailLine =
       msg = tpl
         .replace(/\[Müşteri Adı\]/g, data.customerName)
         .replace(/\[Müşteri No\]/g, custId)
-        .replace(/\[Kategori\]/g, categoryText)
         .replace(/\[İş No\]/g, jobId)
         .replace(/\[Tarih\]/g, dateFormatted)
         .replace(/\[Saat\]/g, data.time || '10:00')
@@ -1932,10 +1808,6 @@ Object.entries(clientSelectedItems).forEach(([baseKey, qty]) => {
 });
 const calcRawSubTotal = activeSelectedList.reduce((sum, item) => sum + (item.originalUnitPrice ?? item.unitPrice) * item.qty, 0);
 const calcPromoDiscountAmount = Math.max(0, Number((calcRawSubTotal - calcSubTotal).toFixed(2)));
-const cleanCurrentUserName = getCleanDisplayName(currentUser?.name);
-const roleDisplay = currentUser?.role === 'admin' ? 'Yönetici' : 'Saha';
-const receiptBreakdown = selectedJobForReceipt ? getJobFinancialBreakdown(selectedJobForReceipt) : null;
-const groupedServicesMap = services.reduce((acc, srv) => { const cat = srv.category || 'Genel Alanlar'; if (!acc[cat]) acc[cat] = []; acc[cat].push(srv); return acc; }, {});
 return (
       <div className="min-h-screen bg-slate-100 p-4 sm:p-8 font-sans">
         <div className="max-w-2xl mx-auto space-y-6 bg-white p-6 sm:p-8 rounded-3xl shadow-xl border">
@@ -2127,12 +1999,12 @@ return (
                                 >
                                   {v.name.split('|')[0].trim()} ({v.price} TL)
                                 </button>
-                              )
+                              );
                             })}
                           </div>
                         )}
                       </div>
-                    )
+                    );
                   })}
                 </div>
               </div>
@@ -2140,213 +2012,220 @@ return (
           </div>
 </div>
 )}
-{/* --- MÜŞTERİ PORTALI: 2 HAFTALIK 30 DK MÜSAİTLİK SEÇİCİ (ADIM 3) --- */}
-    {(() => {
-      const baseDuration = typeof calcTotalDuration === 'number' ? calcTotalDuration : 0;
-      const effectiveDuration = baseDuration > 0
-        ? getEffectiveDurationMinutes(baseDuration, 1)
-        : 30;
-      const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
+    {/* --- MÜŞTERİ PORTALI: 2 HAFTALIK 30 DK MÜSAİTLİK SEÇİCİ (ADIM 3) --- */}
+{(() => {
+  const baseDuration = typeof totalDurationMinutes === 'number' ? totalDurationMinutes : 0;
+  const effectiveDuration = baseDuration > 0
+    ? getEffectiveDurationMinutes(baseDuration, 1)
+    : 30;
+  const neededSlotsCount = Math.max(1, Math.ceil(effectiveDuration / 30));
 
-      const bookedRanges = (Array.isArray(jobs) ? jobs : [])
-        .filter((j) => j && j.date && (j.time || j.startTime) && !isCompletedStatus(j.status))
-        .map((j) => {
-          const startMin = slotToMinutes(j.time || j.startTime);
-          const dur = Number(j.estimatedDurationMinutes || j.durationMinutes) || 60;
-          return {
-            date: j.date,
-            startMin,
-            endMin: startMin + dur,
-            branchId: j.branchId || j.branch_id || j.branch || '',
-          };
-        });
+  const bookedRanges = (Array.isArray(jobs) ? jobs : [])
+    .filter((j) => j && j.date && (j.time || j.startTime) && !isCompletedStatus(j.status))
+    .map((j) => {
+      const startMin = slotToMinutes(j.time || j.startTime);
+      const dur = Number(j.estimatedDurationMinutes || j.durationMinutes) || 60;
+      return {
+        date: j.date,
+        startMin,
+        endMin: startMin + dur,
+        branchId: j.branchId || j.branch || 'koltuk',
+      };
+    });
 
-      const days14 = getNext14DaysMondayBased();
-      const activeDayIso = selectedSlotDate || days14.find((d) => !d.isPast)?.iso || days14[0]?.iso;
+  const days14 = getNext14DaysMondayBased();
+  const activeDayIso = selectedSlotDate || days14.find((d) => !d.isPast)?.iso || days14[0]?.iso;
 
-      if (!activeBranchId) return null;
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-black text-slate-900">Uygun Gün ve Saat Seçimi</h3>
+          <p className="text-xs text-slate-500">
+            {baseDuration > 0
+              ? `Seçili hizmetin tahmini süresi: ${effectiveDuration} dk (${neededSlotsCount} slot)`
+              : 'Ürün seçmeden de genel müsait saatleri inceleyebilirsiniz.'}
+          </p>
+        </div>
+        {selectedSlotDate && selectedSlotTime && (
+          <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+            {selectedSlotDate} · {selectedSlotTime}
+          </span>
+        )}
+      </div>
 
-      return (
-        <>
-          {portalBranchSelected && (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-black text-slate-900">Uygun Gün ve Saat Seçimi</h3>
-                  <p className="text-xs text-slate-500">
-                    {baseDuration > 0
-                      ? `Seçili hizmetin tahmini süresi: ${effectiveDuration} dk (${neededSlotsCount} slot)`
-                      : 'Ürün seçmeden de genel müsait saatleri inceleyebilirsiniz.'}
-                  </p>
-                </div>
-                {selectedSlotDate && selectedSlotTime && (
-                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                    {selectedSlotDate} · {selectedSlotTime}
-                  </span>
-                )}
+      {/* Pazartesi bazlı 14 gün */}
+      <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
+        {days14.map((d) => {
+          const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
+          const isCurrent = activeDayIso === d.iso;
+          return (
+            <button
+              key={d.iso}
+              type="button"
+              disabled={d.isPast}
+              onClick={() => {
+                setSelectedSlotDate(d.iso);
+                setSelectedSlotTime('');
+              }}
+              className={`rounded-xl border px-2 py-2 text-left text-xs transition ${
+                d.isPast
+                  ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                  : isCurrent
+                  ? 'bg-slate-900 text-white border-slate-900 font-bold'
+                  : dayClosed
+                  ? 'bg-rose-50 text-rose-700 border-rose-200'
+                  : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+              }`}
+            >
+              <div>{d.label}</div>
+              <div className="text-[10px] opacity-80">
+                {d.isPast ? 'Geçmiş' : dayClosed ? 'Program Dolu' : 'Müsait'}
               </div>
+            </button>
+          );
+        })}
+      </div>
 
-              {/* Pazartesi bazlı 14 gün */}
-              <div className="grid grid-cols-2 sm:grid-cols-7 gap-1.5">
-                {days14.filter((d) => d && d.iso).map((d) => {
-                  const dayClosed = isDayBlockedForBranch(d.iso, activeBranchId || 'koltuk', manualBlockedDays) || d.isPast;
-                  const isCurrent = activeDayIso === d.iso;
-                  return (
-                    <button
-                      key={d.iso}
-                      type="button"
-                      disabled={d.isPast}
-                      onClick={() => {
-                        setSelectedSlotDate(d.iso);
-                        setSelectedSlotTime('');
-                      }}
-                      className={`rounded-xl border px-2 py-2 text-left text-xs transition ${
-                        d.isPast
-                          ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                          : isCurrent
-                          ? 'bg-slate-900 text-white border-slate-900 font-bold'
-                          : dayClosed
-                          ? 'bg-rose-50 text-rose-700 border-rose-200'
-                          : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
-                      }`}
-                    >
-                      <div>{d.label}</div>
-                      <div className="text-[10px] opacity-80">
-                        {d.isPast ? 'Geçmiş' : dayClosed ? 'Program Dolu' : 'Müsait'}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+      {/* 30 dakikalık slotlar */}
+      {activeDayIso && (
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
+          {DAY_30MIN_SLOTS.map((slot) => {
+           const fits = canFitSlotForBranch(
+  activeDayIso,
+  slot,
+  baseDuration > 0 ? effectiveDuration : 30,
+  activeBranchId || 'koltuk',
+  bookedRanges
+);
+            const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
 
-              {/* 30 dakikalık slotlar */}
-              {activeDayIso && (
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-1">
-                  {DAY_30MIN_SLOTS.filter(Boolean).map((slot) => {
-                    const fits = canFitSlotForBranch(
-                      activeDayIso,
-                      slot,
-                      baseDuration > 0 ? effectiveDuration : 30,
-                      activeBranchId,
-                      bookedRanges,
-                      getSlotCapacity(slotCapacities, activeDayIso, slot, activeBranchId)
-                    );
-                    const isPicked = selectedSlotDate === activeDayIso && selectedSlotTime === slot;
-
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        disabled={!fits}
-                        onClick={() => {
-                          setSelectedSlotDate(activeDayIso);
-                          setSelectedSlotTime(slot);
-                        }}
-                        className={`py-2 rounded-xl border text-xs font-bold transition ${
-                          !fits
-                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
-                            : isPicked
-                            ? 'bg-emerald-600 text-white border-emerald-600'
-                            : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
-                        }`}
-                      >
-                        {slot}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {activeSelectedList.length > 0 && (
-                <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
-                  <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
-                  <div className="space-y-1 divide-y divide-purple-100 text-xs">
-                    {activeSelectedList.map((item, idx) => (
-                      <div key={idx} className="pt-1.5 flex justify-between items-center text-slate-800 font-medium">
-                        <span>• {item.serviceName} (x{item.qty})</span>
-                        <span className="font-bold text-purple-700">{item.qty * item.unitPrice} TL</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-3 pt-2 border-t">
-                <h3 className="text-xs font-bold text-slate-700 uppercase">İletişim Bilgileriniz</h3>
-                <input type="text" placeholder="Adınız Soyadınız *" value={clientCustomerName} onChange={(e) => setClientCustomerName(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
-                <input type="text" placeholder="Telefon Numaranız *" value={clientCustomerPhone} onChange={(e) => setClientCustomerPhone(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
-                <textarea rows={3} placeholder="Açık Adresiniz (İlçe, Mahalle, Sokak)..." value={clientCustomerAddress} onChange={(e) => setClientCustomerAddress(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
-              </div>
-
-              <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex justify-between items-center">
-                <div>
-                  <span className="text-xs text-slate-600 font-bold block">Pevuno Solution Profesyonel Hizmet</span>
-                  <span className="text-sm font-black text-slate-900">Toplam Ücret ve Süre</span>
-                </div>
-                <div className="text-right">
-                  <div className="text-xl font-black text-emerald-700">{calcSubTotal} TL</div>
-                  <div className="text-xs font-bold text-purple-700">⏱️ ~{calcTotalDuration} dk</div>
-                </div>
-              </div>
-
+            return (
               <button
+                key={slot}
                 type="button"
+                disabled={!fits}
                 onClick={() => {
-                  if (!clientCustomerName || !clientCustomerPhone) {
-                    alert('Lütfen ad soyad ve telefon numaranızı giriniz.');
-                    return;
-                  }
-                  const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
-                  const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
-                  const slotLine = `\n📅 Talep Edilen Gün/Saat: ${selectedSlotDate || 'Belirtilmedi'} - ${selectedSlotTime || 'Belirtilmedi'}`;
-                  const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}${slotLine}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
-                  window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+                  setSelectedSlotDate(activeDayIso);
+                  setSelectedSlotTime(slot);
                 }}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
+                className={`py-2 rounded-xl border text-xs font-bold transition ${
+                  !fits
+                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through'
+                    : isPicked
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-white text-slate-800 border-slate-200 hover:border-emerald-500'
+                }`}
               >
-                <MessageSquare className="w-4 h-4" />
-                <span>WhatsApp ile Teklifi Gönder 🚀</span>
+                {slot}
               </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+})()}
+          {activeSelectedList.length > 0 && (
+            <div className="bg-purple-50 border border-purple-200 p-4 rounded-2xl space-y-2">
+              <h4 className="text-xs font-black text-purple-900 uppercase tracking-wide">📋 Sepet / Seçim Özetiniz</h4>
+              <div className="space-y-1 divide-y divide-purple-100 text-xs">
+                {activeSelectedList.map((item, idx) => (
+                  <div key={idx} className="pt-1.5 flex justify-between items-center text-slate-800 font-medium">
+                    <span>• {item.serviceName} (x{item.qty})</span>
+                    <span className="font-bold text-purple-700">{item.qty * item.unitPrice} TL</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
-        </>
-      );
-   })()
 
-if (!currentUser && !showPortalDirectly && activeTab !== 'client-portal') {
-    return (
-  <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
-    <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
-      <div className="text-center space-y-3">
-        <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
-        <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
-      </div>
-      <form onSubmit={handleLogin} className="space-y-4">
-        <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
-          <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
+          <div className="space-y-3 pt-2 border-t">
+            <h3 className="text-xs font-bold text-slate-700 uppercase">İletişim Bilgileriniz</h3>
+            <input type="text" placeholder="Adınız Soyadınız *" value={clientCustomerName} onChange={(e) => setClientCustomerName(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+            <input type="text" placeholder="Telefon Numaranız *" value={clientCustomerPhone} onChange={(e) => setClientCustomerPhone(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+            <textarea rows={3} placeholder="Açık Adresiniz (İlçe, Mahalle, Sokak)..." value={clientCustomerAddress} onChange={(e) => setClientCustomerAddress(e.target.value)} className="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white" />
+          </div>
+
+          <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl flex justify-between items-center">
+            <div>
+              <span className="text-xs text-slate-600 font-bold block">Pevuno Solution Profesyonel Hizmet</span>
+              <span className="text-sm font-black text-slate-900">Toplam Ücret ve Süre</span>
+            </div>
+            <div className="text-right">
+              <div className="text-xl font-black text-emerald-700">{calcSubTotal} TL</div>
+              <div className="text-xs font-bold text-purple-700">⏱️ ~{calcTotalDuration} dk</div>
+            </div>
+          </div>
+
+          <button 
+            type="button"
+            onClick={() => {
+              if (!clientCustomerName || !clientCustomerPhone) {
+                alert('Lütfen ad soyad ve telefon numaranızı giriniz.');
+                return;
+              }
+              const chosenDetails = activeSelectedList.map(item => `${item.serviceName} x${item.qty}`).join(', ');
+              const promoLine = activePromo ? `\n🏷️ İndirim Kodu: ${activePromo.code} (-%${promoDiscountRate}, Kazanç: ${calcPromoDiscountAmount} TL)` : '';
+              const msg = `Merhaba Pevuno Solution, web sitenizden fiyat hesapladım.\n\n👤 Ad Soyad: ${clientCustomerName}\n📞 Telefon: ${clientCustomerPhone}\n📍 Adres: ${clientCustomerAddress || 'Belirtilmedi'}\n🛠️ Seçilenler: ${chosenDetails || 'Seçilmedi'}\n💳 Toplam Tutar: ${calcSubTotal} TL\n⏱️ Tahmini Süre: ~${calcTotalDuration} dk\n\nRandevu oluşturmak istiyorum. ${promoLine}\n💰 Toplam: ${calcSubTotal} TL`;
+              window.open(`https://wa.me/${CORPORATE_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+            }}
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-lg text-sm flex items-center justify-center space-x-2"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>WhatsApp ile Teklifi Gönder 🚀</span>
+          </button>
         </div>
-        <div>
-          <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
-          <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-        </div>
-        <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
-      </form>
-      <div className="pt-2">
-        <button
-          type="button"
-          onClick={() => setShowPortalDirectly(true)}
-          className="w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-extrabold py-3.5 px-4 rounded-2xl shadow transition flex items-center justify-center space-x-2 text-sm"
-        >
-          <MessageSquare className="w-4 h-4 text-emerald-600" />
-          <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
-        </button>
       </div>
-    </div>
-  </div>
-);
+    );
   }
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
+        <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
+          <div className="text-center space-y-3">
+            <h1 className="text-2xl font-black text-slate-900 tracking-wider">PEVUNO SOLUTION</h1>
+            <p className="text-xs text-slate-500 font-medium">Saha & Yönetici Giriş Paneli</p>
+          </div>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Kullanıcı Adı</label>
+              <input type="text" required value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-slate-50" />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Şifre</label>
+              <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+            <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-lg transition">Sisteme Giriş Yap 🚀</button>
+          </form>
           
+          <div className="pt-2">
+            <button 
+              type="button"
+              onClick={() => setShowPortalDirectly(true)} 
+              className="w-full bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-800 font-extrabold py-3.5 px-4 rounded-2xl shadow transition flex items-center justify-center space-x-2 text-sm"
+            >
+              <MessageSquare className="w-4 h-4 text-emerald-600" />
+              <span>👉 Müşteri Fiyat Hesaplama Paneli (Şifresiz)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const cleanCurrentUserName = getCleanDisplayName(currentUser.name);
+  const roleDisplay = currentUser.role === 'admin' ? 'Yönetici' : 'Personel';
+  const groupedServicesMap = services.reduce((acc, srv) => {
+    const cat = srv.category || 'Genel Alanlar';
+    if (!acc[cat]) acc[cat] = [];
+    acc[cat].push(srv);
+    return acc;
+  }, {});
+
+  const receiptBreakdown = selectedJobForReceipt ? getJobFinancialBreakdown(selectedJobForReceipt) : null;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
       <header className="bg-slate-900 text-white sticky top-0 z-40 shadow-md">
@@ -2637,9 +2516,6 @@ if (!currentUser && !showPortalDirectly && activeTab !== 'client-portal') {
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
-                    workers={workers}
-      handleUpdateJobWorkersAndHakedis={handleUpdateJobWorkersAndHakedis}
-handleUpdateJobDiscount={handleUpdateJobDiscount}
                   />
                 );
               })}
@@ -2679,9 +2555,6 @@ handleUpdateJobDiscount={handleUpdateJobDiscount}
 handleAddJobItem={handleAddJobItem}
 handleDeleteJob={handleDeleteJob}
                     services={services}
-                    workers={workers}
-      handleUpdateJobWorkersAndHakedis={handleUpdateJobWorkersAndHakedis}
-                    handleUpdateJobDiscount={handleUpdateJobDiscount}
                   />
                 );
               })}
@@ -3242,7 +3115,7 @@ handleDeleteJob={handleDeleteJob}
           <option value="">İş Kolu (isteğe bağlı)</option>
           {(branches || []).map((br) => (
             <option key={br.id} value={br.id}>
-              {br.label || br.name}
+              {br.name}
             </option>
           ))}
         </select>
@@ -3451,15 +3324,8 @@ handleDeleteJob={handleDeleteJob}
     />
     <select id="newPromoBranchInput" className="border rounded-xl px-3 py-2 text-xs bg-white">
       <option value="all">Tüm İş Kolları</option>
-      {branches.map((br) => (
-        <option key={br.id} value={br.id}>{br.label}</option>
-      ))}
-      {Object.keys(groupedServicesMap || {}).map((cat) => (
-    <option key={`cat:${cat}`} value={`cat:${cat}`}>Grup: {cat}</option>
-  ))}
-      {(Array.isArray(categories) ? categories : []).filter((c) => !(groupedServicesMap && groupedServicesMap[c])).map((cat) => (
-  <option key={`cat-extra-${cat}`} value={`cat:${cat}`}>Grup: {cat}</option>
-))}
+      <option value="koltuk">Koltuk Yıkama</option>
+      <option value="pet">Pet Taşıma</option>
     </select>
     <button
       type="button"
@@ -3470,18 +3336,15 @@ handleDeleteJob={handleDeleteJob}
         const code = String(codeEl?.value || '').trim().toUpperCase();
         const discountPercent = Math.min(90, Math.max(1, Number(pctEl?.value || 0)));
         if (!code || !discountPercent) return;
-        const selectedScope = brEl?.value || 'all';
-    const next = {
-      ...promoCodes,
-      [code]: {
-        discountPercent,
-        branchId: selectedScope.startsWith('cat:') ? 'all' : selectedScope,
-        categoryScope: selectedScope.startsWith('cat:') ? selectedScope.slice(4) : null,
-        active: true,
-      },
-    };
+        const next = {
+          ...promoCodes,
+          [code]: {
+            discountPercent,
+            branchId: brEl?.value || 'all',
+            active: true,
+          },
+        };
         setPromoCodes(next);
-        if (brEl) brEl.value = 'all';
         localStorage.setItem('pevuno_promo_codes', JSON.stringify(next));
         if (typeof saveSupabaseData === 'function') saveSupabaseData('promo_codes', next);
         if (codeEl) codeEl.value = '';
@@ -3500,7 +3363,7 @@ handleDeleteJob={handleDeleteJob}
       >
         <span className="font-mono font-bold text-slate-900">{code}</span>
         <span className="text-emerald-700 font-bold">-%{cfg?.discountPercent || 0}</span>
-        <span className="text-slate-500">({cfg?.categoryScope ? `Grup: ${cfg.categoryScope}` : cfg?.branchId === 'all' ? 'Tüm İş Kolları' : (branches?.find((b) => b.id === cfg?.branchId)?.label || cfg?.branchId || 'all')})</span>
+        <span className="text-slate-500">({cfg?.branchId || 'all'})</span>
         <button
           type="button"
           onClick={() => {
@@ -3742,7 +3605,7 @@ const quoteItemsSummary =
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Grup / Kategori Seçin *</label>
                   {!showCustomCategoryInput ? (
                     <select 
-                      value={newService.category || ''} 
+                      value={newService.category} 
                       onChange={(e) => {
                         if (e.target.value === '__NEW__') {
                           setShowCustomCategoryInput(true);
@@ -3752,9 +3615,9 @@ const quoteItemsSummary =
                       }} 
                       className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
                     >
-                      {Array.from(new Set([...(categories || []), ...Object.keys(groupedServicesMap || {})])).map((cat) => (
-  <option key={cat} value={cat}>🏠 {cat}</option>
-))}
+                      {categories.map(cat => (
+                        <option key={cat} value={cat}>🏠 {cat}</option>
+                      ))}
                       <option value="__NEW__">➕ Yeni Grup Ekle...</option>
                     </select>
                   ) : (
@@ -3786,24 +3649,6 @@ const quoteItemsSummary =
                     <option value="takım">takım</option>
                     <option value="m²">m²</option>
                   </select>
-                  <label className="block text-[11px] font-bold text-slate-500 mt-2 mb-1">Fiyat Modu</label>
-<select
-  value={newService.pricingMode || (newService.unit === 'teklif' ? 'quote' : newService.unit === 'gün' ? 'daily' : 'unit')}
-  onChange={(e) => {
-    const mode = e.target.value;
-    setNewService((prev) => ({
-      ...prev,
-      pricingMode: mode,
-      unit: mode === 'quote' ? 'teklif' : mode === 'daily' ? 'gün' : (prev.unit === 'teklif' || prev.unit === 'gün' ? 'adet' : prev.unit),
-      price: mode === 'quote' ? 0 : prev.price,
-    }));
-  }}
-  className="w-full border rounded-xl px-3 py-2 text-sm bg-white font-bold"
->
-  <option value="unit">Birim / Adet</option>
-  <option value="daily">Günlük Bedel</option>
-  <option value="quote">Fiyat İsteyiniz (Teklif)</option>
-</select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Süre (Dakika) *</label>
@@ -3819,23 +3664,17 @@ const quoteItemsSummary =
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">MEVCUT HİZMET KATALOĞU (GRUPLANDIRILMIŞ)</h3>
                 
                 {Object.entries(groupedServicesMap).map(([catName, catSvcs]) => (
-                  <details key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
-                    <summary className="cursor-pointer font-extrabold text-sm text-slate-900 flex items-center justify-between list-none">
-  <span>🏠 {catName}</span>
-  <span className="text-xs text-slate-400 font-normal">{catSvcs.length} Hizmet</span>
-</summary>
+                  <div key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
+                    <h4 className="font-extrabold text-sm text-slate-900 border-b pb-2 flex items-center space-x-2">
+                      <span>🏠 {catName}</span>
+                      <span className="text-xs text-slate-400 font-normal">({catSvcs.length} Hizmet)</span>
+                    </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {catSvcs.map((srv) => (
                         <div key={srv.id} className="bg-white border border-slate-200 p-3.5 rounded-xl shadow-sm flex items-center justify-between">
                           <div>
                             <div className="font-bold text-xs text-slate-900">{srv.name}</div>
-                            {srv.pricingMode === 'quote' || srv.unit === 'teklif' ? (
-  <span className="text-xs text-amber-700 font-extrabold mt-0.5 block">Fiyat İsteyiniz</span>
-) : (
-  <div className="text-xs text-emerald-600 font-extrabold mt-0.5">
-    {srv.price} TL / {srv.pricingMode === 'daily' ? 'gün' : srv.unit}
-  </div>
-)}
+                            <div className="text-xs text-emerald-600 font-extrabold mt-0.5">{srv.price} TL / {srv.unit}</div>
                             <div className="text-[11px] text-purple-700 font-bold mt-0.5">⏱️ Süre: {srv.durationMinutes || 30} dk</div>
                           </div>
                           <div className="flex items-center space-x-1 shrink-0">
@@ -3843,7 +3682,7 @@ const quoteItemsSummary =
                               type="button"
                               onClick={() => { 
                                 setEditingServiceId(srv.id); 
-                                setNewService({ category: srv.category || categories[0], name: srv.name, price: srv.price, unit: srv.unit || 'adet', pricingMode: srv.pricingMode || (srv.unit === 'teklif' ? 'quote' : srv.unit === 'gün' ? 'daily' : 'unit'), durationMinutes: srv.durationMinutes || 30 });
+                                setNewService({ category: srv.category || categories[0], name: srv.name, price: srv.price, unit: srv.unit || 'adet', durationMinutes: srv.durationMinutes || 30 }); 
                               }} 
                               className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-100"
                             >
@@ -3855,223 +3694,198 @@ const quoteItemsSummary =
                               className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg border border-rose-100"
                             >
                               <Trash2 className="w-4 h-4" />
-</button>
+                            </button>
                           </div>
                         </div>
                       ))}
                     </div>
-                  </details>
+                  </div>
                 ))}
-                </div>
               </div>
             </div>
+          </div>
         )}
-                
 {/* --- 2 HAFTALIK 30 DK SLOT, EKİP HIZI & EKİP TALEPLERİ (ADIM 2) --- */}
-      {activeTab === 'reminders' && (
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-            <div>
-              <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
-              <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
-            </div>
-          </div>
+{activeTab === 'reminders' && (
+  <>
+<div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
+  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+    <div>
+      <h3 className="text-sm font-black text-slate-900">Müsaitlik, Ekip Hızı &amp; Çalışma Talepleri</h3>
+      <p className="text-xs text-slate-500">Müşteriye sadece müsait/dolu görünür; iç not ve talepler gizlidir.</p>
+    </div>
 
-          {currentUser?.role === 'admin' && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 font-semibold">
-              <select
-                value={activeBranchId || 'koltuk'}
-                onChange={(e) => setActiveBranchId(e.target.value)}
-                className="border rounded-xl px-2.5 py-1.5 bg-white text-slate-800 font-bold"
-              >
-                {branches.map((br) => (
-                  <option key={br.id} value={br.id}>{br.label}</option>
-                ))}
-              </select>
-              <span>Slot kapasitesi (0-99): saat kutularından yönetilir</span>
-            </div>
-          )}
+  {currentUser?.role === 'admin' && (
+  <div className="flex items-center gap-2 text-xs">
+    <span className="font-bold text-slate-600">
+      Branş Kapasitesi ({activeBranchId || 'koltuk'}):
+    </span>
+    <input
+      type="number"
+      min={1}
+      max={20}
+      value={getBranchCapacity(activeBranchId || 'koltuk')}
+      onChange={(e) => setBranchCapacity(activeBranchId || 'koltuk', e.target.value)}
+      className="w-16 border rounded-lg px-2 py-1 font-bold text-slate-900 bg-slate-50"
+    />
+    <span className="text-slate-500">ekip</span>
+  </div>
+)}
+  </div>
 
-          {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
-          <div className="space-y-2">
-            <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
-            <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-              {getNext14DaysMondayBased().map((day) => {
-                const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);
-                const isSelected = selectedSlotDate === day.iso;
-                return (
-                  <div
-                    key={day.iso}
-                    className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSlotDate(day.iso)}
-                      className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
-                    >
-                      {day.label}
-                    </button>
-                    {currentUser?.role === 'admin' && (
-                      <button
-                        type="button"
-                        onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}
-                        className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
-                      >
-                        {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
-          {currentUser?.role === 'admin' && selectedSlotDate && (
-            <div className="space-y-2 border-t pt-3">
-              <div className="text-xs font-bold text-slate-700">
-                {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {DAY_30MIN_SLOTS.map((slot) => {
-                  const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);
-                  const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
-                  const slotCap = getSlotCapacity(slotCapacities, selectedSlotDate, slot);
-                  return (
-                    <div
-                      key={slot}
-                      className="inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}
-                        className={isBlocked ? 'px-2 py-0.5 rounded-md text-xs font-bold bg-rose-600 text-white' : 'px-2 py-0.5 rounded-md text-xs font-bold text-slate-700 hover:bg-slate-100'}
-                        title={`Kap: ${slotCap}${approvedCount > 0 ? ' · Onaylı ekip: ' + approvedCount : ''}`}
-                      >
-                        {slot} ({slotCap}){approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap - 1)}
-                        className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
-                        title="Kapasite azalt (0-99)"
-                      >
-                        -
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSlotCapacity(selectedSlotDate, slot, slotCap + 1)}
-                        className="px-1.5 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded"
-                        title="Kapasite artır (0-99)"
-                      >
-                        +
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
-          {currentUser?.role !== 'admin' && (
-            <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
-              <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                <input
-                  type="date"
-                  value={staffReqDate}
-                  onChange={(e) => setStaffReqDate(e.target.value)}
-                  className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Not (ör. Öğleden sonra müsaitim)"
-                  value={staffReqNote}
-                  onChange={(e) => setStaffReqNote(e.target.value)}
-                  className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
-                />
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
-                  const active = staffReqSlots.includes(slot);
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() =>
-                        setStaffReqSlots((prev) =>
-                          prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
-                        )
-                      }
-                      className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
-                    >
-                      {slot}
-                    </button>
-                  );
-                })}
-              </div>
+  {/* 14 Günlük Pazartesi Bazlı Grid (Admin tek tık gün kapatır, gün seçip slot kilitler) */}
+  <div className="space-y-2">
+    <div className="text-xs font-bold text-slate-700">14 Günlük Takvim (Pazartesi Bazlı)</div>
+    <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+      {getNext14DaysMondayBased().map((day) => {
+        const isDayBlocked = isDayBlockedForBranch(day.iso, activeBranchId || 'koltuk', manualBlockedDays);
+        const isSelected = selectedSlotDate === day.iso;
+        return (
+          <div
+            key={day.iso}
+className={isDayBlocked ? 'rounded-xl border p-2 text-xs space-y-1.5 bg-rose-50 border-rose-200' : 'rounded-xl border p-2 text-xs space-y-1.5 bg-slate-50 border-slate-200'}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedSlotDate(day.iso)}
+              className={isSelected ? 'w-full text-left font-bold text-emerald-700 underline' : 'w-full text-left font-bold text-slate-800'}
+            >
+              {day.label}
+            </button>
+            {currentUser?.role === 'admin' && (
               <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+                type="button"
+                onClick={() => toggleManualDayBlock(day.iso, activeBranchId || 'koltuk')}
+                className={isDayBlocked ? 'w-full py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white' : 'w-full py-1 rounded-md text-[11px] font-bold bg-white border text-slate-700'}
               >
-                Müsaitlik Talebi Gönder
+                {isDayBlocked ? 'Gün Kapalı (Aç)' : 'Günü Kapat'}
               </button>
-            </form>
-          )}
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
 
-          {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
-          {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
-            <div className="space-y-2 border-t pt-3">
-              <div className="text-xs font-bold text-slate-800">Gelen Ekip Çalışma Talepleri</div>
-              <div className="space-y-2">
-                {staffAvailabilityRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border bg-slate-50 text-xs"
-                  >
-                    <div>
-                      <span className="font-bold text-slate-900">{req.staffName}</span>
-                      <span className="text-slate-600 ml-2">{req.dateIso}</span>
-                      {req.slots?.length > 0 && (
-                        <span className="text-slate-500 ml-2">({req.slots.join(', ')})</span>
-                      )}
-                      {req.note && <div className="text-[11px] text-slate-500 mt-0.5">{req.note}</div>}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={
-                          req.status === 'approved'
-                            ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800'
-                            : req.status === 'rejected'
-                              ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800'
-                              : 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800'
-                        }
-                      >
-                        {req.status === 'approved' ? 'Onaylandı' : req.status === 'rejected' ? 'Reddedildi' : 'Bekliyor'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateStaffAvailabilityStatus(req.id, 'approved')}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold"
-                      >
-                        Onayla
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateStaffAvailabilityStatus(req.id, 'rejected')}
-                        className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold"
-                      >
-                        Reddet
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+  {/* Seçili Günün 30 Dakikalık Slotları (Admin tek tık kapat/aç) */}
+  {currentUser?.role === 'admin' && selectedSlotDate && (
+    <div className="space-y-2 border-t pt-3">
+      <div className="text-xs font-bold text-slate-700">
+        {selectedSlotDate} — 30 Dakikalık Slotlar (Tek tıkla kapat/aç)
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {DAY_30MIN_SLOTS.map((slot) => {
+          const isBlocked = isSlotBlockedForBranch(selectedSlotDate, slot, activeBranchId || 'koltuk', manualBlockedSlots);
+          const approvedCount = getApprovedStaffCountAt(selectedSlotDate, slot);
+          return (
+            <button
+              key={slot}
+              type="button"
+              onClick={() => toggleManualSlotBlock(selectedSlotDate, slot, activeBranchId || 'koltuk')}
+              className={isBlocked ? 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-rose-600 text-white border-rose-600' : 'px-2.5 py-1 rounded-lg text-xs font-bold border bg-white text-slate-700 border-slate-200'}
+             title={approvedCount > 0 ? 'Onaylı ekip: ' + approvedCount : undefined}
+            >
+              {slot} {approvedCount > 0 ? ' · ' + approvedCount + 'p' : ''}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  )}
+
+  {/* Saha / Ekip: Çalışmak İstediğim Gün & Saat Talebi */}
+  {currentUser?.role !== 'admin' && (
+  <form onSubmit={submitStaffAvailabilityRequest} className="space-y-3 border-t pt-3">
+    <div className="text-xs font-bold text-slate-800">Çalışmak İstediğim Gün / Saat Talebi Gönder</div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <input
+        type="date"
+        value={staffReqDate}
+        onChange={(e) => setStaffReqDate(e.target.value)}
+        className="border rounded-xl px-3 py-2 text-xs bg-slate-50"
+        required
+      />
+      <input
+        type="text"
+        placeholder="Not (ör. Öğleden sonra müsaitim)"
+        value={staffReqNote}
+        onChange={(e) => setStaffReqNote(e.target.value)}
+        className="border rounded-xl px-3 py-2 text-xs bg-slate-50 sm:col-span-2"
+      />
+    </div>
+    <div className="flex flex-wrap gap-1">
+      {DAY_30MIN_SLOTS.filter((_, i) => i % 2 === 0).map((slot) => {
+        const active = staffReqSlots.includes(slot);
+        return (
+          <button
+            key={slot}
+            type="button"
+            onClick={() =>
+              setStaffReqSlots((prev) =>
+                prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot]
+              )
+            }
+           className={active ? 'px-2 py-1 rounded text-[11px] font-bold border bg-slate-900 text-white border-slate-900' : 'px-2 py-1 rounded text-[11px] font-bold border bg-white text-slate-600 border-slate-200'}
+          >
+            {slot}
+          </button>
+        );
+      })}
+    </div>
+    <button
+      type="submit"
+      className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+    >
+      Müsaitlik Talebi Gönder
+    </button>
+  </form>
+    )}
+
+  {/* Yönetici: Gelen Ekip Talepleri (Onayla / Reddet) */}
+  {currentUser?.role === 'admin' && staffAvailabilityRequests.length > 0 && (
+    <div className="space-y-2 border-t pt-3">
+      <div className="text-xs font-bold text-slate-800">Gelen Ekip Çalışma Talepleri</div>
+      <div className="space-y-2">
+        {staffAvailabilityRequests.map((req) => (
+          <div
+            key={req.id}
+            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl border bg-slate-50 text-xs"
+          >
+            <div>
+              <span className="font-bold text-slate-900">{req.staffName}</span>
+              <span className="text-slate-600 ml-2">{req.dateIso}</span>
+              {req.slots?.length > 0 && (
+                <span className="text-slate-500 ml-2">({req.slots.join(', ')})</span>
+              )}
+              {req.note && <div className="text-[11px] text-slate-500 mt-0.5">{req.note}</div>}
             </div>
-          )}
-
+            <div className="flex items-center gap-1.5">
+              <span
+               className={req.status === 'approved' ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800' : req.status === 'rejected' ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800' : 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800'}
+              >
+                {req.status === 'approved' ? 'Onaylandı' : req.status === 'rejected' ? 'Reddedildi' : 'Bekliyor'}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateStaffAvailabilityStatus(req.id, 'approved')}
+                className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold"
+              >
+                Onayla
+              </button>
+              <button
+                type="button"
+                onClick={() => updateStaffAvailabilityStatus(req.id, 'rejected')}
+                className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold"
+              >
+                Reddet
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )}
+</div>
           <div className="space-y-8 max-w-4xl mx-auto">
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
@@ -4080,215 +3894,142 @@ const quoteItemsSummary =
               </h3>
               <p className="text-xs text-slate-500">imgbb.com üzerinden aldığınız doğrudan PNG resim bağlantısını buraya yapıştırabilirsiniz.</p>
               <form onSubmit={(e) => handleSaveTemplates(e, 'banner')} className="flex gap-2">
-                <input
-                  type="text"
-                  value={tempBannerInput}
-                  onChange={(e) => setTempBannerInput(e.target.value)}
-                  className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50 flex-1"
-                  placeholder="https://..."
-                />
-                <button type="submit" className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs shadow">
-                  Görsel URL Kaydet
-                </button>
+                <input type="text" value={tempBannerInput} onChange={(e) => setTempBannerInput(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50 flex-1" placeholder="https://..." />
+                <button type="submit" className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs shadow">Görsel URL Kaydet</button>
               </form>
             </div>
-
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-3 mt-4">
-              <h3 className="text-sm font-bold text-slate-900">En Üst Ortak Portal Fotoğrafı (URL)</h3>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="https://... en üst banner URL"
-                  value={portalTopBannerUrl}
-                  onChange={(e) => {
-                    setPortalTopBannerUrl(e.target.value);
-                    localStorage.setItem('pevuno_portal_top_banner', e.target.value);
-                  }}
-                  className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    localStorage.setItem('pevuno_portal_top_banner', portalTopBannerUrl);
-                    saveSupabaseData('portal_top_banner', portalTopBannerUrl);
-                  }}
-                  className="bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
-                >
-                  Üst Fotoğrafı Kaydet
-                </button>
-              </div>
+  <h3 className="text-sm font-bold text-slate-900">En Üst Ortak Portal Fotoğrafı (URL)</h3>
+  <div className="flex gap-2">
+    <input
+      type="text"
+      placeholder="https://... en üst banner URL"
+      value={portalTopBannerUrl}
+      onChange={(e) => {
+        setPortalTopBannerUrl(e.target.value);
+        localStorage.setItem('pevuno_portal_top_banner', e.target.value);
+      }}
+      className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
+    />
+    <button
+      type="button"
+      onClick={() => {
+        localStorage.setItem('pevuno_portal_top_banner', portalTopBannerUrl);
+        saveSupabaseData('portal_top_banner', portalTopBannerUrl);
+      }}
+      className="bg-slate-900 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
+    >
+      Üst Fotoğrafı Kaydet
+    </button>
+  </div>
 
-              <div className="space-y-2 pt-3 border-t">
-                <label className="text-xs font-bold text-slate-700 block">
-                  Seçili İş Kolu Afişi ({branches.find((b) => b.id === activeBranchId)?.label || activeBranchId})
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="https://... iş kolu banner URL"
-                    value={branchBanners[activeBranchId] || ''}
-                    onChange={(e) => {
-                      const next = { ...branchBanners, [activeBranchId]: e.target.value };
-                      setBranchBanners(next);
-                      localStorage.setItem('pevuno_branch_banners', JSON.stringify(next));
-                    }}
-                    className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      localStorage.setItem('pevuno_branch_banners', JSON.stringify(branchBanners));
-                      saveSupabaseData('branch_banners', branchBanners);
-                    }}
-                    className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
-                  >
-                    İş Kolu Afişini Kaydet
-                  </button>
-                </div>
+  <div className="space-y-2 pt-3 border-t">
+    <label className="text-xs font-bold text-slate-700 block">
+      Seçili İş Kolu Afişi ({branches.find(b => b.id === activeBranchId)?.label || activeBranchId})
+    </label>
+    <div className="flex gap-2">
+      <input
+        type="text"
+        placeholder="https://... iş kolu banner URL"
+        value={branchBanners[activeBranchId] || ''}
+        onChange={(e) => {
+          const next = { ...branchBanners, [activeBranchId]: e.target.value };
+          setBranchBanners(next);
+          localStorage.setItem('pevuno_branch_banners', JSON.stringify(next));
+        }}
+        className="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50"
+      />
+      <button
+        type="button"
+        onClick={() => {
+          localStorage.setItem('pevuno_branch_banners', JSON.stringify(branchBanners));
+          saveSupabaseData('branch_banners', branchBanners);
+        }}
+        className="bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap"
+      >
+        İş Kolu Afişini Kaydet
+      </button>
+    </div>
+  </div>
+</div>
+            <details className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+  <summary className="cursor-pointer text-sm font-bold text-slate-900 select-none">
+    Mesaj Şablonları (Aç / Kapat)
+  </summary>
+  <div className="mt-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">KVKK Onay Mesajı Şablonu</h3>
+                <form onSubmit={(e) => handleSaveTemplates(e, 'kvkk')} className="space-y-2">
+                  <textarea rows={4} value={tempKvkkInput} onChange={(e) => setTempKvkkInput(e.target.value)} className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50" />
+                  <button type="submit" className="w-full bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs shadow">KVKK Şablonunu Kaydet</button>
+                </form>
+              </div>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">6 Ay Periyodik Hatırlatıcı Şablonu</h3>
+                <form onSubmit={(e) => handleSaveTemplates(e, 'reminder')} className="space-y-2">
+                  <textarea rows={4} value={tempReminderInput} onChange={(e) => setTempReminderInput(e.target.value)} className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50" />
+                  <button type="submit" className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-xs shadow">Hatırlatıcı Şablonunu Kaydet</button>
+                </form>
+              </div>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">Randevu Onay Mesajı Şablonu</h3>
+                <p className="text-[11px] text-slate-500">Kullanılabilir etiketler: [Müşteri Adı], [İş No], [Tarih], [Saat], [Adres], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar]</p>
+                <form onSubmit={(e) => handleSaveTemplates(e, 'appointment')} className="space-y-2">
+                  <textarea rows={4} value={tempAppointmentInput} onChange={(e) => setTempAppointmentInput(e.target.value)} className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50" />
+                  <button type="submit" className="w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-xs shadow">Randevu Şablonunu Kaydet</button>
+                </form>
+              </div>
+              <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">Yola Çıkıldı / Servis Bitti Şablonları</h3>
+                <p className="text-[11px] text-slate-500">Servis Bitti etiketleri: [Müşteri Adı], [İş No], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar], [Ödeme Türü]</p>
+                <form onSubmit={(e) => handleSaveTemplates(e, 'ontheway')} className="space-y-2">
+                  <textarea rows={2} value={tempOnTheWayInput} onChange={(e) => setTempOnTheWayInput(e.target.value)} className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50" />
+                  <textarea rows={2} value={tempCompletionInput} onChange={(e) => setTempCompletionInput(e.target.value)} className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50" />
+                  <button type="submit" onClick={(e) => handleSaveTemplates(e, 'completion')} className="w-full bg-amber-600 text-white font-bold py-2 rounded-xl text-xs shadow">Servis Şablonlarını Kaydet</button>
+                </form>
               </div>
             </div>
-
-            <details className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-              <summary className="cursor-pointer text-sm font-bold text-slate-900 select-none">
-                Mesaj Şablonları (Aç / Kapat)
-              </summary>
-              <div className="mt-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                    <h3 className="text-sm font-bold text-slate-900">KVKK Onay Mesajı Şablonu</h3>
-                    <form onSubmit={(e) => handleSaveTemplates(e, 'kvkk')} className="space-y-2">
-                      <textarea
-                        rows={4}
-                        value={tempKvkkInput}
-                        onChange={(e) => setTempKvkkInput(e.target.value)}
-                        className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
-                      />
-                      <button type="submit" className="w-full bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs shadow">
-                        KVKK Şablonunu Kaydet
-                      </button>
-                    </form>
-                  </div>
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                    <h3 className="text-sm font-bold text-slate-900">6 Ay Periyodik Hatırlatıcı Şablonu</h3>
-                    <form onSubmit={(e) => handleSaveTemplates(e, 'reminder')} className="space-y-2">
-                      <textarea
-                        rows={4}
-                        value={tempReminderInput}
-                        onChange={(e) => setTempReminderInput(e.target.value)}
-                        className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
-                      />
-                      <button type="submit" className="w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-xs shadow">
-                        Hatırlatıcı Şablonunu Kaydet
-                      </button>
-                    </form>
-                  </div>
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                    <h3 className="text-sm font-bold text-slate-900">Randevu Onay Mesajı Şablonu</h3>
-                    <p className="text-[11px] text-slate-500">
-                      Kullanılabilir etiketler: [Müşteri Adı], [İş No], [Tarih], [Saat], [Adres], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar]
-                    </p>
-                    <form onSubmit={(e) => handleSaveTemplates(e, 'appointment')} className="space-y-2">
-                      <textarea
-                        rows={4}
-                        value={tempAppointmentInput}
-                        onChange={(e) => setTempAppointmentInput(e.target.value)}
-                        className="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50"
-                      />
-                      <button type="submit" className="w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-xs shadow">
-                        Randevu Şablonunu Kaydet
-                      </button>
-                    </form>
-                  </div>
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-3">
-                    <h3 className="text-sm font-bold text-slate-900">Yola Çıkıldı / Servis Bitti Şablonları</h3>
-                    <p className="text-[11px] text-slate-500">
-                      Servis Bitti etiketleri: [Müşteri Adı], [İş No], [Ekip], [İndirim Detayı], [Ara Toplam], [İndirim], [Tutar], [Ödeme Türü]
-                    </p>
-                    <form onSubmit={(e) => handleSaveTemplates(e, 'ontheway')} className="space-y-2">
-                      <textarea
-                        rows={2}
-                        value={tempOnTheWayInput}
-                        onChange={(e) => setTempOnTheWayInput(e.target.value)}
-                        className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50"
-                      />
-                      <textarea
-                        rows={2}
-                        value={tempCompletionInput}
-                        onChange={(e) => setTempCompletionInput(e.target.value)}
-                        className="w-full border rounded-xl p-2.5 text-[11px] font-mono bg-slate-50"
-                      />
-                      <button
-                        type="submit"
-                        onClick={(e) => handleSaveTemplates(e, 'completion')}
-                        className="w-full bg-amber-600 text-white font-bold py-2 rounded-xl text-xs shadow"
-                      >
-                        Servis Şablonlarını Kaydet
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              </div>
-            </details>
-
+    </div>
+  </details>
             <div className="bg-white rounded-2xl p-6 shadow-sm border space-y-4">
-              <h2 className="text-xl font-bold text-slate-900">Periyodik Hatırlatıcı Bekleyen Müşteriler (180+ Gün &amp; KVKK Onaylı)</h2>
+              <h2 className="text-xl font-bold text-slate-900">Periyodik Hatırlatıcı Bekleyen Müşteriler (180+ Gün & KVKK Onaylı)</h2>
               <div className="divide-y border rounded-xl overflow-hidden bg-slate-50">
                 {reminderEligibleCustomers.map((cust) => {
                   const daysAgo = getDaysSinceLastJob(cust.lastJobDate);
                   return (
                     <div key={cust.id} className="p-4 flex items-center justify-between bg-white">
                       <div>
-                        <h4 className="font-bold text-slate-900 text-sm">
-                          {cust.name} ({cust.phone}) <span className="text-xs font-mono text-purple-700">({cust.id})</span>
-                        </h4>
-                        <p className="text-xs text-slate-500">
-                          📍 {cust.address} | Son İşlem:{' '}
-                          <strong className="text-purple-700">
-                            {formatDateTR(cust.lastJobDate)} ({daysAgo} gün önce)
-                          </strong>
-                        </p>
+                        <h4 className="font-bold text-slate-900 text-sm">{cust.name} ({cust.phone}) <span className="text-xs font-mono text-purple-700">({cust.id})</span></h4>
+                        <p className="text-xs text-slate-500">📍 {cust.address} | Son İşlem: <strong className="text-purple-700">{formatDateTR(cust.lastJobDate)} ({daysAgo} gün önce)</strong></p>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => sendWhatsAppMessage('reminder', cust)}
-                          className="bg-emerald-600 text-white font-bold px-3 py-2 rounded-xl text-xs shadow flex items-center space-x-1"
-                        >
+                        <button type="button" onClick={() => sendWhatsAppMessage('reminder', cust)} className="bg-emerald-600 text-white font-bold px-3 py-2 rounded-xl text-xs shadow flex items-center space-x-1">
                           <MessageSquare className="w-3.5 h-3.5" />
                           <span>Mesaj Gönder (WP)</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => markReminderSent(cust.id)}
-                          className="bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border px-3 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1"
-                        >
+                        <button type="button" onClick={() => markReminderSent(cust.id)} className="bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border px-3 py-2 rounded-xl text-xs font-bold transition flex items-center space-x-1">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Gönderildi ✔</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => snoozeReminder(cust.id)}
-                          className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold transition"
-                        >
-                          +30 Gün Ertele
-                        </button>
+                        <button type="button" onClick={() => snoozeReminder(cust.id)} className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold transition">
+  +30 Gün Ertele
+</button>
                       </div>
                     </div>
                   );
                 })}
                 {reminderEligibleCustomers.length === 0 && (
-                  <div className="p-8 text-center text-slate-400 text-xs bg-white">
-                    Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.
-                  </div>
+                  <div className="p-8 text-center text-slate-400 text-xs bg-white">Şu an hatırlatılması gereken bekleyen müşteri bulunmuyor.</div>
                 )}
               </div>
             </div>
           </div>
-        </div>
-      )}
-    </main>
-  
-{selectedJobForReceipt && receiptBreakdown && (
+    </>
+)}
+      </main>
+
+      {selectedJobForReceipt && receiptBreakdown && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-6 my-8">
             <div ref={receiptRef} className="bg-white p-4 border rounded-2xl space-y-4">
@@ -4345,10 +4086,27 @@ const quoteItemsSummary =
           </div>
         </div>
       )}
-</div>
+    </div>
   );
 }
+function toIsoDateKey(date) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return year + '-' + month + '-' + day;
+}
 
+function getMondayOfWeek(date) {
+  const d = date instanceof Date ? new Date(date) : new Date(date);
+  if (Number.isNaN(d.getTime())) return new Date();
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
 function Rolling14DayCalendar({
   jobs = [],
   weekOffset = 0,
@@ -4411,7 +4169,7 @@ function Rolling14DayCalendar({
     }
     return 'bg-amber-100 text-amber-800 border-amber-300';
   };
-          
+
   return (
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4519,12 +4277,10 @@ function Rolling14DayCalendar({
     </div>
   );
 }
-function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [], workers = [], handleUpdateJobWorkersAndHakedis, handleUpdateJobDiscount }) {
+function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, currentUser, handleSaveJobPaymentAndComplete, sendWhatsAppMessage, setSelectedJobForReceipt, handleAdjustJobItemQty, handleAddJobItem, handleDeleteJob, services = [] }) {
   const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.length > 0 ? job.paymentDetails : [{ method: 'IBAN', amount: job.totalAmount }]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editCrewOpen, setEditCrewOpen] = useState(false);
-        const [discountInput, setDiscountInput] = useState(job.discountAmount || '');
-  const [draftCrew, setDraftCrew] = useState(job.workerHakedisDetails || []);
+  
   useEffect(() => {
     if (job.paymentDetails && job.paymentDetails.length > 0) {
       setPayRows(job.paymentDetails);
@@ -4551,12 +4307,7 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
   const googleMapsUrl = mapLinks.google;
   const yandexMapsUrl = mapLinks.yandex;
   const fin = getJobFinancialBreakdown(job);
-const jobCategoryLabel = typeof normalizeCategoryName === 'function'
-  ? normalizeCategoryName(job)
-  : (job?.category || job?.branchName || 'Koltuk Yıkama');
-const jobTotals = typeof computeJobTotals === 'function'
-  ? computeJobTotals(job)
-  : { netTotal: fin?.totalAmount || 0 };
+
   const onSaveClick = async (isCompleted) => {
     if (isSubmitting) return;
     setIsSubmitting(true);
@@ -4725,50 +4476,6 @@ const jobTotals = typeof computeJobTotals === 'function'
           {job.includeKdv && fin.kdvAmount > 0 && (
             <div className="text-blue-600">KDV (%20): <span className="font-bold">+{fin.kdvAmount} TL</span></div>
           )}
-          {currentUser.role === 'admin' && (
-  <div className="space-y-1.5 pt-1.5 border-t border-slate-200">
-  <div className="flex items-center justify-between gap-2">
-    <span className="text-[11px] font-bold text-rose-700">Özel İndirim (TL):</span>
-    <div className="flex items-center gap-1.5">
-      <input type="number" min="0" value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} placeholder="Örn: 500" className="w-24 border rounded-lg px-2 py-1 text-xs font-bold bg-white text-rose-700" />
-      <button type="button" onClick={() => handleUpdateJobDiscount?.(job.id, discountInput)} className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Uygula</button>
-    </div>
-  </div>
-  <div className="flex flex-wrap items-center gap-1.5 text-[11px] bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
-  <span className="font-bold text-amber-900">Ürün İndirimi:</span>
-  <select
-    id={`item-disc-mode-${job.id}`}
-    defaultValue="amount"
-    className="border rounded px-1.5 py-0.5 bg-white text-slate-800 font-semibold"
-  >
-    <option value="amount">TL</option>
-    <option value="percent">%</option>
-  </select>
-  <input
-    id={`item-disc-val-${job.id}`}
-    type="number"
-    min="0"
-    placeholder="Örn: 500"
-    className="w-20 border rounded px-2 py-0.5 bg-white text-rose-700 font-bold"
-  />
-  <button
-    type="button"
-    onClick={() => {
-      const mode = document.getElementById(`item-disc-mode-${job.id}`)?.value || 'amount';
-      const raw = Number(document.getElementById(`item-disc-val-${job.id}`)?.value || 0);
-      if (!raw || raw < 0) return;
-      const base = Number(fin?.totalAmount || job.totalAmount || 0);
-      const tlDiscount = mode === 'percent' ? Math.round((base * raw) / 100) : raw;
-      if (typeof handleUpdateJobDiscount === 'function') {
-        handleUpdateJobDiscount(job.id, tlDiscount);
-      }
-    }}
-    className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-700 text-white font-bold"
-  >
-    İndirimi İşle
-  </button>
-</div>
-)}
           <div className="text-emerald-700 font-black">Net Toplam: {fin.totalAmount} TL</div>
         </div>
       </div>
@@ -4801,123 +4508,6 @@ const jobTotals = typeof computeJobTotals === 'function'
                 </button>
               ))}
             </div>
-            <div className="pt-2 border-t border-purple-200 flex flex-wrap items-center gap-2">
-  <select
-    id={`add-worker-${job.id}`}
-    defaultValue=""
-    className="border rounded-lg px-2 py-1 text-xs bg-white text-slate-800"
-  >
-    <option value="" disabled>+ Personel Seç</option>
-    {(workers || []).map((w) => (
-  <option key={w.id || w.name} value={w.name}>{w.name}</option>
-    ))}
-  </select>
-  <button
-    type="button"
-    onClick={() => {
-      const el = document.getElementById(`add-worker-${job.id}`);
-      const name = el?.value;
-      if (!name) return;
-      const nextWorkers = Array.from(new Set([...(job.assignedWorkers || []), name]));
-      if (typeof handleUpdateJobCrew === 'function') {
-        handleUpdateJobCrew(job.id, nextWorkers);
-      } else {
-        setDraftCrew(nextWorkers.map((w) => {
-          const existing = (job.workerHakedisDetails || []).find((d) => d.workerName === w);
-          return existing || { workerName: w, amount: 0 };
-        }));
-      }
-    }}
-    className="bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold px-2.5 py-1 rounded-lg"
-  >
-    Ekle
-  </button>
-  {job.assignedWorkers.map((wName) => (
-    <button
-      key={`rm-${wName}`}
-      type="button"
-      onClick={() => {
-        const nextWorkers = (job.assignedWorkers || []).filter((x) => x !== wName);
-        if (typeof handleUpdateJobCrew === 'function') {
-          handleUpdateJobCrew(job.id, nextWorkers);
-        } else {
-          setDraftCrew((job.workerHakedisDetails || []).filter((d) => d.workerName !== wName));
-        }
-      }}
-      className="bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold px-2 py-1 rounded-lg"
-    >
-      {wName} ×
-    </button>
-  ))}
-</div>
-          </div>
-        )}
-        {currentUser.role === 'admin' && (
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setDraftCrew(
-                  job.workerHakedisDetails?.length
-                    ? job.workerHakedisDetails
-                    : (job.assignedWorkers || []).map((w) => ({ workerName: w, amount: 0 }))
-                );
-                setEditCrewOpen((v) => !v);
-              }}
-              className="w-full bg-white hover:bg-slate-100 border font-bold py-1.5 rounded-lg text-slate-800"
-            >
-              {editCrewOpen ? 'Kapat' : '👷 Personel / Hakediş Düzenle'}
-            </button>
-            {editCrewOpen && (
-              <div className="space-y-2 pt-1">
-                {workers.map((w) => {
-                  const found = draftCrew.find((d) => d.workerName === w.name);
-                  return (
-                    <div key={w.id} className="flex items-center justify-between gap-2">
-                      <label className="flex items-center gap-1.5 font-semibold">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(found)}
-                          onChange={(e) =>
-                            setDraftCrew((prev) =>
-                              e.target.checked
-                                ? [...prev, { workerName: w.name, amount: 0 }]
-                                : prev.filter((d) => d.workerName !== w.name)
-                            )
-                          }
-                        />
-                        <span>{w.name}</span>
-                      </label>
-                      {found && (
-                        <input
-                          type="number"
-                          value={found.amount || ''}
-                          onChange={(e) =>
-                            setDraftCrew((prev) =>
-                              prev.map((d) =>
-                                d.workerName === w.name ? { ...d, amount: Number(e.target.value) || 0 } : d
-                              )
-                            )
-                          }
-                          className="w-24 border rounded px-2 py-1 bg-white font-bold text-emerald-700"
-                          placeholder="TL"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await handleUpdateJobWorkersAndHakedis?.(job.id, draftCrew);
-                    setEditCrewOpen(false);
-                  }}
-                  className="w-full bg-emerald-600 text-white font-bold py-1.5 rounded-lg"
-                >
-                  Kaydet
-                </button>
-              </div>
-            )}
           </div>
         )}
         {currentUser.role === 'admin' && (
