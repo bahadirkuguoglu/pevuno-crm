@@ -1606,6 +1606,49 @@ const appointmentBranchText = joinedBranches
 const completionBranchText = joinedBranches
   ? `${joinedBranches} hizmetimiz`
   : 'hizmetimiz';
+    const rawBaseMinutes = jobItems.reduce((sum, it) => {
+  const dur = Number(it?.durationMinutes) || 0;
+  const qty = Number(it?.qty) || 1;
+  return sum + dur * qty;
+}, 0);
+
+const workerCount = Math.max(1, (data.assignedWorkers || []).length || 1);
+const efficiencyMap = { 1: 1, 2: 0.85, 3: 0.72, 4: 0.6 };
+const efficiency = efficiencyMap[workerCount] ?? 0.55;
+
+const maxSingleItemMinutes = jobItems.reduce((max, it) => {
+  const dur = Number(it?.durationMinutes) || 0;
+  return Math.max(max, dur);
+}, 0);
+
+const serialFloor = Math.max(maxSingleItemMinutes, rawBaseMinutes * 0.45);
+const parallelEstimate = rawBaseMinutes / (workerCount * efficiency);
+const estimatedMinutes = rawBaseMinutes > 0
+  ? Math.ceil(Math.max(serialFloor, parallelEstimate) / 15) * 15
+  : 0;
+
+const formatDurationTR = (mins) => {
+  if (!mins) return '';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m} dk`;
+  return m === 0 ? `${h} saat` : `${h} saat ${m} dk`;
+};
+
+const addMinutesToTime = (timeStr, minsToAdd) => {
+  const [hh, mm] = (timeStr || '10:00').split(':').map(Number);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return '';
+  const total = hh * 60 + mm + minsToAdd;
+  const endH = String(Math.floor((total % 1440) / 60)).padStart(2, '0');
+  const endM = String(total % 60).padStart(2, '0');
+  return `${endH}:${endM}`;
+};
+
+const durationText = formatDurationTR(estimatedMinutes);
+const estimatedEndTime = estimatedMinutes > 0 ? addMinutesToTime(data.time || '10:00', estimatedMinutes) : '';
+const estimatedInfoLine = durationText
+  ? `⏱️ *Tahmini Süre:* ~${durationText}${estimatedEndTime ? ` (Tahmini Bitiş: ${estimatedEndTime})` : ''}\n`
+  : '';
     const discountDetailLine = fin.discountAmount > 0
       ? `💰 *Ara Toplam:* ${fin.subtotal} TL\n🏷️ *Uygulanan İndirim${fin.discountLabel ? ` (${fin.discountLabel})` : ''}:* -${fin.discountAmount} TL\n`
       : '';
@@ -1628,6 +1671,12 @@ const completionBranchText = joinedBranches
         .replace(/\[İndirim\]/g, fin.discountAmount)
         .replace(/\[İndirim Detayı\]/g, discountDetailLine)
         .replace(/\[Tutar\]/g, data.totalAmount);
+      if (estimatedInfoLine) {
+        msg = msg.replace(
+          /(\n[^\n]*Adres:\*[^\n]*)/,
+          `$1\n${estimatedInfoLine.trimEnd()}`
+        );
+      }
     } else if (type === 'ontheway') {
       msg = onTheWayTemplate
         .replace(/\[Müşteri Adı\]/g, data.customerName)
