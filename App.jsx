@@ -4609,15 +4609,23 @@ return (
                 const detail = details.find((d) => d.workerName === wName);
                 const amountVal = detail ? (Number(detail.amount) || 0) : 0;
 
-if (typeof onUpdateJob === 'function') {
-     onUpdateJob({
-       ...job,
-       assignedWorkers: nextWorkers,
-       workerHakedisDetails: nextDetails,
-     });
-   } else if (typeof updateJobs === 'function' && Array.isArray(jobs)) {
-     updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j)));
-   }
+                const applyJobUpdate = (nextWorkers, nextDetails) => {
+                  const updatedJob = {
+                    ...job,
+                    assignedWorkers: nextWorkers,
+                    workerHakedisDetails: nextDetails,
+                  };
+                  if (typeof updateJobs === 'function') {
+                    updateJobs((prev) =>
+                      Array.isArray(prev)
+                        ? prev.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j))
+                        : prev
+                    );
+                  }
+                  if (typeof onUpdateJob === 'function') {
+                    onUpdateJob(updatedJob);
+                  }
+                };
 
                 return (
                   <div key={wIdx} className="flex items-center gap-1.5">
@@ -4643,7 +4651,7 @@ if (typeof onUpdateJob === 'function') {
                           idx >= 0
                             ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d))
                             : [...current, { workerName: wName, amount: cleanAmount }];
-if (typeof updateJobs === 'function' && Array.isArray(jobs)) { updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: [...(job.assignedWorkers || [])], workerHakedisDetails: nextDetails } : j))); }
+                        applyJobUpdate([...(job.assignedWorkers || [])], nextDetails);
                       }}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
@@ -4655,7 +4663,7 @@ if (typeof updateJobs === 'function' && Array.isArray(jobs)) { updateJobs(jobs.m
                       onClick={() => {
                         const nextWorkers = (job.assignedWorkers || []).filter((n) => n !== wName);
                         const nextDetails = details.filter((d) => d.workerName !== wName);
-                        updateWorkersAndDetails(nextWorkers, nextDetails);
+                        applyJobUpdate(nextWorkers, nextDetails);
                       }}
                       className="px-2 py-1 text-xs font-extrabold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg bg-white"
                     >
@@ -4682,14 +4690,21 @@ if (typeof updateJobs === 'function' && Array.isArray(jobs)) { updateJobs(jobs.m
                     ? currentDetails
                     : [...currentDetails, { workerName: selectedName, amount: 0 }];
 
-                  if (typeof onUpdateJob === 'function') {
-                    onUpdateJob({
-                      ...job,
-                      assignedWorkers: nextWorkers,
-                      workerHakedisDetails: nextDetails,
-                    });
+                  const updatedJob = {
+                    ...job,
+                    assignedWorkers: nextWorkers,
+                    workerHakedisDetails: nextDetails,
+                  };
+                  if (typeof updateJobs === 'function') {
+                    updateJobs((prev) =>
+                      Array.isArray(prev)
+                        ? prev.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j))
+                        : prev
+                    );
                   }
-                  if (typeof updateJobs === 'function' && Array.isArray(jobs)) { updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j))); }
+                  if (typeof onUpdateJob === 'function') {
+                    onUpdateJob(updatedJob);
+                  }
                   e.target.value = '';
                 }}
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
