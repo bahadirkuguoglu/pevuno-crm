@@ -3661,9 +3661,9 @@ const quoteItemsSummary =
                 </div>
               </form>
               <div className="space-y-4">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">MEVCUT HİZMET KATALOĞU (GRUPLANDIRILMIŞ)</h3>
+<h3 className="text-xs font-bold text-slate-700 uppercase tracking-wide">MEVCUT HİZMET KATALOĞU ({branches.find((b) => b.id === activeBranchId)?.label || 'Koltuk Yıkama'})</h3>
                 
-                {Object.entries(groupedServicesMap).map(([catName, catSvcs]) => (
+{Object.entries(services.filter((srv) => getServiceBranchId(srv, branches) === activeBranchId).reduce((acc, srv) => { const cat = srv.category || 'Genel Alanlar'; if (!acc[cat]) acc[cat] = []; acc[cat].push(srv); return acc; }, {})).map(([catName, catSvcs]) => (
                   <div key={catName} className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 shadow-sm">
                     <h4 className="font-extrabold text-sm text-slate-900 border-b pb-2 flex items-center space-x-2">
                       <span>🏠 {catName}</span>
