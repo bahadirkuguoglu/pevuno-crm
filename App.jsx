@@ -3323,9 +3323,10 @@ handleDeleteJob={handleDeleteJob}
       className="border rounded-xl px-3 py-2 text-xs"
     />
     <select id="newPromoBranchInput" className="border rounded-xl px-3 py-2 text-xs bg-white">
-      <option value="all">Tüm İş Kolları</option>
-      <option value="koltuk">Koltuk Yıkama</option>
-      <option value="pet">Pet Taşıma</option>
+<option value="all">Tüm İş Kolları</option>
+      {branches.map((br) => (
+        <option key={br.id} value={br.id}>{br.label}</option>
+      ))}
     </select>
     <button
       type="button"
