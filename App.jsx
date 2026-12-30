@@ -4458,7 +4458,7 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
               }
               e.target.value = '';
             }}
-            className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
+            className="w-full max-w-full min-w-0 truncate px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-700"
           >
             <option value="">+ Hizmet/Ürün Ekle</option>
             {services.map((srv) => (
