@@ -2313,7 +2313,8 @@ return (
       );
     })()}
 
-{!currentUser ? (
+if (!currentUser && !showPortalDirectly && activeTab !== 'client-portal') {
+    return (
   <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans">
     <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl space-y-6">
       <div className="text-center space-y-3">
@@ -2343,7 +2344,8 @@ return (
       </div>
     </div>
   </div>
-) : null}
+);
+  }
           
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-12">
