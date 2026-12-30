@@ -4346,18 +4346,18 @@ const quoteItemsSummary =
       </div>
      </div>          
   );
-        }
 
-function Rolling14DayCalendar({
-  jobs = [],
-  weekOffset = 0,
-  onChangeWeekOffset,
-  selectedDay,
-  onSelectDay,
-  currentUser,
-  onlyWorkerJobs = false,
-  onSelectJob,
-}) {
+function Rolling14DayCalendar(props) {
+  const {
+    jobs = [],
+    weekOffset = 0,
+    onChangeWeekOffset,
+    selectedDay,
+    onSelectDay,
+    currentUser,
+    onlyWorkerJobs = false,
+    onSelectJob,
+  } = props;
   const baseMonday = getMondayOfWeek(new Date());
   baseMonday.setDate(baseMonday.getDate() + weekOffset * 14);
 
