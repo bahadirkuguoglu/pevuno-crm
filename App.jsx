@@ -4679,8 +4679,7 @@ return (
                 className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
               >
                 <option value="">+ Çalışan Ekle...</option>
-{Array.from(new Set([...(job.assignedWorkers || []), ...((job.workerHakedisDetails || []).map((d) => d.workerName))])).map((name) => (<option key={name} value={name}>{name}</option>))}
-              </select>
+{(() => { const raw = (typeof window !== 'undefined' && (window.__CRM_USERS__ || window.users || window.workers)) || (() => { try { const keys = Object.keys(localStorage).filter(k => /user|staff|worker|personel|auth|pevuno/i.test(k)); for (const k of keys) { const parsed = JSON.parse(localStorage.getItem(k) || 'null'); const arr = Array.isArray(parsed) ? parsed : (parsed && (parsed.users || parsed.workers || parsed.staff || parsed.items)); if (Array.isArray(arr) && arr.length && typeof arr[0] === 'object' && (arr[0].name || arr[0].fullName || arr[0].username)) return arr; } } catch {} return []; })(); const names = Array.from(new Set([...(raw || []).map(u => typeof u === 'string' ? u : (u?.name || u?.fullName || u?.workerName || '')), ...(job.assignedWorkers || []), ...((job.workerHakedisDetails || []).map(d => d.workerName))])).filter(Boolean); return names.map((name) => (<option key={name} value={name}>{name}</option>)); })()}              </select>
 
               <span className="text-[11px] font-bold text-purple-900 whitespace-nowrap">
                 Toplam:{' '}
