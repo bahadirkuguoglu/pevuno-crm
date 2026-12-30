@@ -4619,6 +4619,9 @@ return (
                       workerHakedisDetails: nextDetails,
                     });
                   }
+                  if (typeof updateJobs === 'function') {
+updateJobs(jobs.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j)));
+}
                 };
 
                 return (
