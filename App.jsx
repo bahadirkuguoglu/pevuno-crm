@@ -2645,7 +2645,6 @@ handleDeleteJob={handleDeleteJob}
 handleAddJobItem={handleAddJobItem}
                     services={services}
                     updateJobs={setJobs}
-onUpdateJob={handleUpdateJob}
                   />
                 );
               })}
