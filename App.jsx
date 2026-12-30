@@ -4418,7 +4418,7 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
     }
   };
 
-  return (
+return (
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
       <div className="flex justify-between items-start border-b border-slate-100 pb-3">
         <div>
@@ -4592,21 +4592,109 @@ function ChronologicalJobCardItem({ job, index, estEndTime, myHakedisDetail, cur
             <span>1. Adım: Müşteriye Randevu Bilgisi Gönder (WP)</span>
           </button>
         )}
-        {currentUser.role === 'admin' && job.assignedWorkers && job.assignedWorkers.length > 0 && (
+        {currentUser.role === 'admin' && (
           <div className="bg-purple-50 p-3 rounded-xl border border-purple-200 space-y-2">
             <span className="text-[11px] font-bold text-purple-900 block">2. Adım: Çalışanlara İş Detayını Gönder (WP)</span>
-            <div className="flex flex-wrap gap-1.5">
-              {job.assignedWorkers.map((wName, wIdx) => (
-                <button 
-                  key={wIdx} 
-                  type="button"
-                  onClick={() => sendWhatsAppMessage('worker_assign', job, wName)} 
-                  className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1 shadow"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{wName + "'a WP At"}</span>
-                </button>
-              ))}
+            <div className="space-y-1.5">
+              {(job.assignedWorkers || []).map((wName, wIdx) => {
+                const details = Array.isArray(job.workerHakedisDetails) ? job.workerHakedisDetails : [];
+                const detail = details.find((d) => d.workerName === wName);
+                const amountVal = detail ? (Number(detail.amount) || 0) : 0;
+
+                return (
+                  <div key={wIdx} className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => sendWhatsAppMessage('worker_assign', job, wName)}
+                      className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center space-x-1 shadow"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{wName + "'a WP At"}</span>
+                    </button>
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value={amountVal}
+                      onChange={(e) => {
+                        const cleanAmount = Math.max(0, Number(e.target.value) || 0);
+                        const current = Array.isArray(job.workerHakedisDetails)
+                          ? [...job.workerHakedisDetails]
+                          : [];
+                        const idx = current.findIndex((d) => d.workerName === wName);
+                        if (idx >= 0) {
+                          current[idx] = { ...current[idx], amount: cleanAmount };
+                        } else {
+                          current.push({ workerName: wName, amount: cleanAmount });
+                        }
+                        job.workerHakedisDetails = current;
+                        onSaveClick(false);
+                      }}
+                      placeholder="TL"
+                      className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
+                    />
+
+                    <button
+                      type="button"
+                      title="Personeli çıkar"
+                      onClick={() => {
+                        const nextWorkers = (job.assignedWorkers || []).filter((n) => n !== wName);
+                        const nextDetails = (job.workerHakedisDetails || []).filter(
+                          (d) => d.workerName !== wName
+                        );
+                        job.assignedWorkers = nextWorkers;
+                        job.workerHakedisDetails = nextDetails;
+                        onSaveClick(false);
+                      }}
+                      className="px-2 py-1 text-xs font-extrabold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg bg-white"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  const selectedName = e.target.value;
+                  if (!selectedName) return;
+                  const currentWorkers = Array.isArray(job.assignedWorkers) ? job.assignedWorkers : [];
+                  if (currentWorkers.includes(selectedName)) return;
+                  const nextWorkers = [...currentWorkers, selectedName];
+                  const currentDetails = Array.isArray(job.workerHakedisDetails)
+                    ? [...job.workerHakedisDetails]
+                    : [];
+                  if (!currentDetails.some((d) => d.workerName === selectedName)) {
+                    currentDetails.push({ workerName: selectedName, amount: 0 });
+                  }
+                  job.assignedWorkers = nextWorkers;
+                  job.workerHakedisDetails = currentDetails;
+                  onSaveClick(false);
+                  e.target.value = '';
+                }}
+                className="flex-1 px-2 py-1 text-xs border border-purple-300 rounded-lg bg-white text-slate-700 font-semibold"
+              >
+                <option value="">+ Çalışan Ekle...</option>
+                {(workers || [])
+                  .filter((w) => !(job.assignedWorkers || []).includes(w.name))
+                  .map((w) => (
+                    <option key={w.id || w.name} value={w.name}>
+                      {w.name}
+                    </option>
+                  ))}
+              </select>
+
+              <span className="text-[11px] font-bold text-purple-900 whitespace-nowrap">
+                Toplam:{' '}
+                {(job.workerHakedisDetails || [])
+                  .filter((d) => (job.assignedWorkers || []).includes(d.workerName))
+                  .reduce((sum, d) => sum + (Number(d.amount) || 0), 0)}{' '}
+                TL
+              </span>
             </div>
           </div>
         )}
