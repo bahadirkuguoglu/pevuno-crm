@@ -1607,6 +1607,12 @@ const category =
     const dateFormatted = formatDateTR(data.date);
     const fin = getJobFinancialBreakdown(data);
     const jobItems = Array.isArray(data?.items) ? data.items : [];
+    const workerCount = Math.max(1, Array.isArray(data?.assignedWorkers) ? data.assignedWorkers.length : 1);
+const rawDuration = Number(data?.durationMinutes || data?.totalDuration || 120) || 120;
+const setupMinutes = Math.min(20, Math.round(rawDuration * 0.15));
+const workMinutes = Math.max(0, rawDuration - setupMinutes);
+const factor = workerCount === 1 ? 1 : workerCount === 2 ? 0.65 : workerCount === 3 ? 0.5 : 0.42;
+const estimatedDurationMinutes = Math.max(30, Math.ceil((setupMinutes + workMinutes * factor) / 15) * 15);
 const branchIds = Array.from(
   new Set(
     [
@@ -1671,7 +1677,7 @@ const addMinutesToTime = (timeStr, minsToAdd) => {
   const endM = String(total % 60).padStart(2, '0');
   return `${endH}:${endM}`;
 };
-
+const estimatedMinutes = estimatedDurationMinutes;
 const durationText = formatDurationTR(estimatedMinutes);
 const estimatedEndTime = estimatedMinutes > 0 ? addMinutesToTime(data.time || '10:00', estimatedMinutes) : '';
 const estimatedInfoLine = durationText
