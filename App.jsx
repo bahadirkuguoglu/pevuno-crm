@@ -1646,10 +1646,6 @@ const completionBranchText = joinedBranches
   return sum + dur * qty;
 }, 0);
 
-const workerCount = Math.max(1, (data.assignedWorkers || []).length || 1);
-const efficiencyMap = { 1: 1, 2: 0.85, 3: 0.72, 4: 0.6 };
-const efficiency = efficiencyMap[workerCount] ?? 0.55;
-
 const maxSingleItemMinutes = jobItems.reduce((max, it) => {
   const dur = Number(it?.durationMinutes) || 0;
   return Math.max(max, dur);
@@ -1677,7 +1673,7 @@ const addMinutesToTime = (timeStr, minsToAdd) => {
   const endM = String(total % 60).padStart(2, '0');
   return `${endH}:${endM}`;
 };
-const estimatedMinutes = estimatedDurationMinutes;
+
 const durationText = formatDurationTR(estimatedMinutes);
 const estimatedEndTime = estimatedMinutes > 0 ? addMinutesToTime(data.time || '10:00', estimatedMinutes) : '';
 const estimatedInfoLine = durationText
