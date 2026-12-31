@@ -1646,7 +1646,9 @@ const completionBranchText = joinedBranches
   return sum + dur * qty;
 }, 0);
 
-const maxSingleItemMinutes = jobItems.reduce((max, it) => {
+const efficiencyMap = { 1: 1, 2: 0.85, 3: 0.72, 4: 0.6 };
+const efficiency = efficiencyMap[workerCount] ?? 0.55;
+    const maxSingleItemMinutes = jobItems.reduce((max, it) => {
   const dur = Number(it?.durationMinutes) || 0;
   return Math.max(max, dur);
 }, 0);
