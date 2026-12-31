@@ -3308,7 +3308,6 @@ handleAddJobItem={handleAddJobItem}
         : [job.workerName || 'Personel'];
       const perPerson = amt / list.length;
       list.forEach((w) => addWorkerAmount(typeof w === 'string' ? w : (w?.name || w?.fullName), perPerson));
-    }
     } else {
   const rawObj = job.workerFees || job.staffPayouts || job.hakkedis || job.workerShares || null;
   if (rawObj && typeof rawObj === 'object') {
