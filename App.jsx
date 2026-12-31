@@ -371,11 +371,8 @@ const [expenseForm, setExpenseForm] = useState({
   amount: '',
   description: '',
 });
-  const [expStartDate, setExpStartDate] = useState(() => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-});
-const [expEndDate, setExpEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [expStartDate, setExpStartDate] = useState('');
+const [expEndDate, setExpEndDate] = useState('');
 const [expSearch, setExpSearch] = useState('');
 const [expTypeFilter, setExpTypeFilter] = useState('all');
 const [expMethodFilter, setExpMethodFilter] = useState('all');
@@ -3292,7 +3289,17 @@ handleAddJobItem={handleAddJobItem}
     if (!n || a <= 0) return;
     results.push({ workerName: n, amount: a, note: note || 'İş sonu hakkedişi' });
   };
-
+if (Array.isArray(job.workerHakedisDetails) && job.workerHakedisDetails.length > 0) {
+    job.workerHakedisDetails.forEach((item) => {
+      if (!item) return;
+      push(
+        item.workerName || item.name || item.staffName,
+        item.amount ?? item.payout ?? item.tutar,
+        item.note || 'İş sonu hakkedişi'
+      );
+    });
+    return results;
+  }
   const listFields = [job.workerPayouts, job.staffPayments, job.payouts, job.payments];
   const foundList = listFields.find(Array.isArray);
   if (foundList) {
@@ -3332,8 +3339,7 @@ handleAddJobItem={handleAddJobItem}
 };
   const jobPayoutRows = [];
 safeJobs.forEach((job) => {
-  const status = String(job.status || '').toLowerCase();
-  const isDone = ['completed', 'tamamlandı', 'tamamlandi', 'done', 'bitti'].includes(status);
+const isDone = isCompletedStatus(job.status);
   if (!isDone) return;
   const jobDate = String(job.date || job.completedAt || job.createdAt || '').slice(0, 10);
   if (!inDateRange(jobDate)) return;
@@ -3567,6 +3573,22 @@ const totalWorkerPayoutsSummary = workerSummaryEntries.reduce((s, [, v]) => s + 
           <h2 className="text-xl font-bold text-slate-900">Giderler, Hakkedişler & Muhasebe</h2>
           <p className="text-xs text-slate-500">Seçili aralık toplam çıkış: {totalOut.toFixed(2)} TL</p>
         </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={exportExcelA4}
+            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+          >
+            Excel (A4)
+          </button>
+          <button
+            type="button"
+            onClick={exportPdfA4}
+            className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+          >
+            PDF (A4)
+          </button>
+        </div>
       </div>
 
       {/* Üst Özet Kartları */}
@@ -3736,32 +3758,43 @@ const totalWorkerPayoutsSummary = workerSummaryEntries.reduce((s, [, v]) => s + 
             </tr>
           </thead>
           <tbody>
-            {filteredExpenses.length === 0 ? (
+ {combinedRows.length === 0 ? (
               <tr>
                 <td colSpan={7} className="p-6 text-center text-slate-400">
-                  Seçili aralıkta kayıt bulunamadı.
+                  Kayıt bulunamadı.
                 </td>
               </tr>
             ) : (
-              filteredExpenses.map((row) => (
+              combinedRows.map((row) => (
                 <tr key={row.id} className="border-b last:border-b-0">
-                  <td className="p-2.5">{row.date}</td>
-                  <td className="p-2.5">{row.entryType === 'payout' ? 'Hakkediş' : 'Masraf'}</td>
+                  <td className="p-2.5">{row.date || '-'}</td>
+                  <td className="p-2.5">
+                    {row.entryType === 'payout' ? 'Hakkediş' : 'Masraf'}
+                    {row.source === 'job' && (
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                        İş Sonu
+                      </span>
+                    )}
+                  </td>
                   <td className="p-2.5">
                     {row.category}
                     {row.workerName ? ` — ${row.workerName}` : ''}
                   </td>
-                  <td className="p-2.5">{row.paymentMethod}</td>
+                  <td className="p-2.5">{row.paymentMethod || '-'}</td>
                   <td className="p-2.5 text-slate-500">{row.description || '-'}</td>
                   <td className="p-2.5 text-right font-semibold">{Number(row.amount || 0).toFixed(2)} TL</td>
                   <td className="p-2.5 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteExpense(row.id)}
-                      className="text-rose-600 hover:underline"
-                    >
-                      Sil
-                    </button>
+                    {row.source === 'job' ? (
+                      <span className="text-[11px] text-slate-400 font-semibold">Otomatik</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExpense(row.id)}
+                        className="text-rose-600 hover:underline"
+                      >
+                        Sil
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))
