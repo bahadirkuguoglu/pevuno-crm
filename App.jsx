@@ -241,15 +241,30 @@ const buildOrderUpdateWhatsAppUrl = (job, totals) => {
     .map((it) => {
       const itemName = it?.name || it?.serviceName || 'Hizmet';
       const qty = Number(it?.qty) || 1;
-      return `- ${itemName} x${qty}`;
+      return ` - ${itemName} x${qty}`;
     })
     .join('\n');
+
+  const workerCount = Math.max(1, Array.isArray(job?.assignedWorkers) ? job.assignedWorkers.length : 1);
+  const rawMinutes = Number(totals?.estimatedDurationMinutes || job?.durationMinutes || job?.estimatedDurationMinutes || 0) || 0;
+  const setupMinutes = Math.min(20, Math.round(rawMinutes * 0.15));
+  const factor = workerCount === 1 ? 1 : workerCount === 2 ? 0.65 : workerCount === 3 ? 0.5 : 0.42;
+  const adjustedMinutes = rawMinutes > 0
+    ? Math.max(30, Math.ceil((setupMinutes + Math.max(0, rawMinutes - setupMinutes) * factor) / 15) * 15)
+    : 0;
+
+  const h = Math.floor(adjustedMinutes / 60);
+  const m = adjustedMinutes % 60;
+  const durationText = adjustedMinutes > 0
+    ? (h === 0 ? `${m} dk` : (m === 0 ? `${h} saat` : `${h} saat ${m} dk`))
+    : '';
+
   const text = [
     `Merhaba ${job?.customerName || 'Değerli Müşterimiz'},`,
     `#${job?.id} numaralı randevu/siparişiniz güncellenmiştir.`,
     lines ? `Kalemler:\n${lines}` : '',
-    `Tahmini Süre: ${totals.estimatedDurationMinutes} dk`,
-    `Net Tutar: ${totals.totalAmount} TL`,
+    durationText ? `Tahmini Süre: ${durationText} (${adjustedMinutes} dk)` : '',
+    `Net Tutar: ${totals?.totalAmount ?? ''} TL`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -1646,17 +1661,11 @@ const completionBranchText = joinedBranches
   return sum + dur * qty;
 }, 0);
 
-const efficiencyMap = { 1: 1, 2: 0.85, 3: 0.72, 4: 0.6 };
-const efficiency = efficiencyMap[workerCount] ?? 0.55;
-    const maxSingleItemMinutes = jobItems.reduce((max, it) => {
-  const dur = Number(it?.durationMinutes) || 0;
-  return Math.max(max, dur);
-}, 0);
-
-const serialFloor = Math.max(maxSingleItemMinutes, rawBaseMinutes * 0.45);
-const parallelEstimate = rawBaseMinutes / (workerCount * efficiency);
+const effectiveWorkers = Math.max(1, Number(workerCount) || 1);
+const setupMinutes = Math.min(20, Math.round(rawBaseMinutes * 0.15));
+const factor = effectiveWorkers === 1 ? 1 : effectiveWorkers === 2 ? 0.65 : effectiveWorkers === 3 ? 0.5 : 0.42;
 const estimatedMinutes = rawBaseMinutes > 0
-  ? Math.ceil(Math.max(serialFloor, parallelEstimate) / 15) * 15
+  ? Math.max(30, Math.ceil((setupMinutes + Math.max(0, rawBaseMinutes - setupMinutes) * factor) / 15) * 15)
   : 0;
 
 const formatDurationTR = (mins) => {
