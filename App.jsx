@@ -3510,16 +3510,20 @@ const exportPdfA4 = () => {
   win.print();
 };
   
-  // Elle girilen "Personel Hakkediş" kayıtlarını da aynı özete ekle
-  filteredExpenses
-    .filter((i) => i.entryType === 'payout' || i.category === 'Personel Hakkediş')
-    .forEach((i) => {
-      const name = String(i.workerName || 'Belirtilmemiş Personel').trim();
-      const amt = Number(i.amount) || 0;
-      if (amt > 0) {
-        jobPayoutsByWorker[name] = (jobPayoutsByWorker[name] || 0) + amt;
-      }
-    });
+// Personel hakkediş özetini tek kaynaktan (combinedRows) oluştur
+const jobPayoutsByWorker = {};
+combinedRows
+  .filter((r) => r.entryType === 'payout' || r.category === 'Personel Hakkediş')
+  .forEach((r) => {
+    const name = String(r.workerName || 'Belirtilmemiş Personel').trim();
+    const amt = Number(r.amount) || 0;
+    if (amt > 0) {
+      jobPayoutsByWorker[name] = (jobPayoutsByWorker[name] || 0) + amt;
+    }
+  });
+
+const workerSummaryEntries = Object.entries(jobPayoutsByWorker).sort((a, b) => b[1] - a[1]);
+const totalWorkerPayoutsSummary = workerSummaryEntries.reduce((s, [, v]) => s + v, 0);
 
   const workerSummaryEntries = Object.entries(jobPayoutsByWorker).sort((a, b) => b[1] - a[1]);
   const totalWorkerPayoutsSummary = workerSummaryEntries.reduce((s, [, v]) => s + v, 0);
