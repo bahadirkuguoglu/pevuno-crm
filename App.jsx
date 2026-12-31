@@ -834,6 +834,26 @@ cloudTopBanner,
   const updateServices = (newServ) => commitChange('services', newServ, setServices, 'pevuno_services');
   const updateWorkers = (newWork) => commitChange('workers', newWork, setWorkers, 'pevuno_workers');
   const updateJobs = (newJbs) => commitChange('jobs', newJbs, setJobs, 'pevuno_jobs');
+  useEffect(() => {
+  const onJobUpdated = async (e) => {
+    const updatedJob = e?.detail;
+    if (!updatedJob?.id) return;
+    isMutatingRef.current = true;
+    try {
+      let nextList = [];
+      setJobs((prev) => {
+        nextList = prev.map((j) => (j.id === updatedJob.id ? { ...j, ...updatedJob } : j));
+        localStorage.setItem('pevuno_jobs', JSON.stringify(nextList));
+        return nextList;
+      });
+      await saveSupabaseData('jobs', nextList);
+    } finally {
+      setTimeout(() => { isMutatingRef.current = false; }, 3500);
+    }
+  };
+  window.addEventListener('pevuno-job-updated', onJobUpdated);
+  return () => window.removeEventListener('pevuno-job-updated', onJobUpdated);
+}, []);
   const syncWorkersWindow = (list) => {
   if (typeof window !== 'undefined' && Array.isArray(list)) {
     window.__CRM_USERS__ = list
@@ -4616,15 +4636,9 @@ return (
                     assignedWorkers: nextWorkers,
                     workerHakedisDetails: nextDetails,
                   };
-                  if (typeof updateJobs === 'function') {
-                    updateJobs((prev) =>
-                      Array.isArray(prev)
-                        ? prev.map((j) => (j.id === job.id ? { ...j, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails } : j))
-                        : prev
-                    );
-                  }
                   if (typeof onUpdateJob === 'function') {
                     onUpdateJob(updatedJob);
+                    window.dispatchEvent(new CustomEvent('pevuno-job-updated', { detail: updatedJob }));
                   }
                 };
 
@@ -4650,6 +4664,8 @@ onChange={(e) => {
   const idx = current.findIndex((d) => d.workerName === wName);
   const nextDetails = idx >= 0 ? current.map((d, i) => (i === idx ? { ...d, amount: cleanAmount } : d)) : [...current, { workerName: wName, amount: cleanAmount }];
   applyJobUpdate([...(job.assignedWorkers || [])], nextDetails);
+  const updatedJob = { ...job, assignedWorkers: [...(job.assignedWorkers || [])], workerHakedisDetails: nextDetails, totalWorkerHakedis: nextDetails.reduce((s, d) => s + (Number(d.amount) || 0), 0) };
+window.dispatchEvent(new CustomEvent('pevuno-job-updated', { detail: updatedJob }));
 }}
                       placeholder="TL"
                       className="w-24 px-2 py-1 text-xs font-bold border border-purple-300 rounded-lg bg-white text-slate-800"
@@ -4689,9 +4705,6 @@ onChange={(e) => {
                     : [...currentDetails, { workerName: selectedName, amount: 0 }];
 
 const updatedJob = { ...job, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails };
-if (typeof updateJobs === 'function') {
-  updateJobs((prev) => Array.isArray(prev) ? prev.map((j) => (j.id === job.id ? updatedJob : j)) : prev);
-}
 window.dispatchEvent(new CustomEvent('pevuno-job-updated', { detail: updatedJob }));
                   try {
   const raw = localStorage.getItem('pevuno_jobs') || localStorage.getItem('jobs');
