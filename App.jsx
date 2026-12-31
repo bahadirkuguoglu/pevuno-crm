@@ -3284,45 +3284,232 @@ handleAddJobItem={handleAddJobItem}
     .filter((i) => i.entryType === 'payout')
     .reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
 
-  // Tamamlanan / yapılan işlerden gerçek personel ödemelerini kişi bazlı topla
-  const jobPayoutsByWorker = {};
-  safeJobs.forEach((job) => {
-    const status = String(job.status || '').toLowerCase();
-    const isDone = ['completed', 'tamamlandı', 'tamamlandi', 'done'].includes(status);
-    if (!isDone) return;
-    if (!inDateRange(job.date || job.completedAt || job.createdAt)) return;
+  const extractJobPayouts = (job) => {
+  const results = [];
+  const push = (name, amount, note) => {
+    const n = String(name || '').trim();
+    const a = Number(amount) || 0;
+    if (!n || a <= 0) return;
+    results.push({ workerName: n, amount: a, note: note || 'İş sonu hakkedişi' });
+  };
 
-    const addWorkerAmount = (name, amt) => {
-      const n = String(name || '').trim();
-      const a = Number(amt) || 0;
-      if (!n || a <= 0) return;
-      jobPayoutsByWorker[n] = (jobPayoutsByWorker[n] || 0) + a;
-    };
-
-    if (Array.isArray(job.workerPayouts)) {
-      job.workerPayouts.forEach((wp) => addWorkerAmount(wp.name || wp.workerName, wp.amount || wp.payout));
-    } else if (job.payoutAmount || job.workerPayout) {
-      const amt = Number(job.payoutAmount || job.workerPayout) || 0;
-      const list = Array.isArray(job.assignedWorkers) && job.assignedWorkers.length > 0
-        ? job.assignedWorkers
-        : [job.workerName || 'Personel'];
-      const perPerson = amt / list.length;
-      list.forEach((w) => addWorkerAmount(typeof w === 'string' ? w : (w?.name || w?.fullName), perPerson));
-    } else {
-  const rawObj = job.workerFees || job.staffPayouts || job.hakkedis || job.workerShares || null;
-  if (rawObj && typeof rawObj === 'object') {
-    Object.entries(rawObj).forEach(([k, v]) => addWorkerAmount(k, v));
+  const listFields = [job.workerPayouts, job.staffPayments, job.payouts, job.payments];
+  const foundList = listFields.find(Array.isArray);
+  if (foundList) {
+    foundList.forEach((item) => {
+      if (!item) return;
+      push(
+        item.name || item.workerName || item.staffName || item.personel,
+        item.amount ?? item.payout ?? item.fee ?? item.tutar,
+        item.note || 'İş sonu hakkedişi'
+      );
+    });
+    return results;
   }
-  const singleAmt = Number(job.workerFee || job.staffPayment || job.hakkedisAmount || 0);
+
+  const objFields = [job.workerFees, job.staffPayouts, job.hakkedis, job.workerShares];
+  const foundObj = objFields.find((o) => o && typeof o === 'object' && !Array.isArray(o));
+  if (foundObj) {
+    Object.entries(foundObj).forEach(([k, v]) => push(k, v, 'İş sonu hakkedişi'));
+    return results;
+  }
+
+  const singleAmt = Number(
+    job.payoutAmount ?? job.workerPayout ?? job.workerFee ?? job.staffPayment ?? job.hakkedisAmount ?? 0
+  );
   if (singleAmt > 0) {
-    const names = Array.isArray(job.assignedWorkers) && job.assignedWorkers.length > 0
+    const workers = Array.isArray(job.assignedWorkers) && job.assignedWorkers.length > 0
       ? job.assignedWorkers
-      : [job.workerName || 'Personel'];
-    names.forEach((w) => addWorkerAmount(typeof w === 'string' ? w : (w?.name || w?.fullName), singleAmt / names.length));
+      : [job.workerName || job.staffName || job.personel || 'Personel'];
+    const perPerson = singleAmt / workers.length;
+    workers.forEach((w) => {
+      const name = typeof w === 'string' ? w : (w?.name || w?.fullName || w?.workerName);
+      push(name, perPerson, 'İş sonu hakkedişi');
+    });
   }
-}
-  });
 
+  return results;
+};
+  const jobPayoutRows = [];
+safeJobs.forEach((job) => {
+  const status = String(job.status || '').toLowerCase();
+  const isDone = ['completed', 'tamamlandı', 'tamamlandi', 'done', 'bitti'].includes(status);
+  if (!isDone) return;
+  const jobDate = String(job.date || job.completedAt || job.createdAt || '').slice(0, 10);
+  if (!inDateRange(jobDate)) return;
+
+  extractJobPayouts(job).forEach((p, idx) => {
+    jobPayoutRows.push({
+      id: `job-${job.id || jobDate}-${p.workerName}-${idx}`,
+      date: jobDate || '-',
+      entryType: 'payout',
+      source: 'job',
+      category: 'Personel Hakkediş',
+      workerName: p.workerName,
+      paymentMethod: job.paymentMethod || 'İş Kaydı',
+      description: p.note || job.title || job.serviceType || 'İş sonu hakkedişi',
+      amount: p.amount,
+    });
+  });
+});
+
+
+const combinedRows = [
+  ...filteredExpenses.map((r) => ({ ...r, source: 'manual' })),
+  ...jobPayoutRows.filter((jr) => {
+    if (expTypeFilter !== 'all' && expTypeFilter !== 'payout') return false;
+    if (expSearch.trim()) {
+      const q = expSearch.toLowerCase();
+      const hay = `${jr.workerName} ${jr.category} ${jr.description}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }),
+].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+const exportExcelA4 = () => {
+  const escapeXml = (val) =>
+    String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const rowsXml = combinedRows
+    .map(
+      (r) => `
+      <Row>
+        <Cell><Data ss:Type="String">${escapeXml(r.date || '-')}</Data></Cell>
+        <Cell><Data ss:Type="String">${escapeXml(r.entryType === 'payout' ? 'Hakkediş' : 'Masraf')}</Data></Cell>
+        <Cell><Data ss:Type="String">${escapeXml(r.source === 'job' ? 'İş Sonu' : 'Manuel')}</Data></Cell>
+        <Cell><Data ss:Type="String">${escapeXml(`${r.category || ''}${r.workerName ? ` - ${r.workerName}` : ''}`)}</Data></Cell>
+        <Cell><Data ss:Type="String">${escapeXml(r.paymentMethod || '-')}</Data></Cell>
+        <Cell><Data ss:Type="String">${escapeXml(r.description || '-')}</Data></Cell>
+        <Cell><Data ss:Type="Number">${Number(r.amount || 0).toFixed(2)}</Data></Cell>
+      </Row>`
+    )
+    .join('');
+
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Gider Hakkedis">
+    <Table>
+      <Row>
+        <Cell><Data ss:Type="String">Tarih</Data></Cell>
+        <Cell><Data ss:Type="String">Tür</Data></Cell>
+        <Cell><Data ss:Type="String">Kaynak</Data></Cell>
+        <Cell><Data ss:Type="String">Kategori / Personel</Data></Cell>
+        <Cell><Data ss:Type="String">Ödeme</Data></Cell>
+        <Cell><Data ss:Type="String">Açıklama</Data></Cell>
+        <Cell><Data ss:Type="String">Tutar (TL)</Data></Cell>
+      </Row>
+      ${rowsXml}
+    </Table>
+    <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+      <PageSetup>
+        <Layout x:Orientation="Portrait"/>
+        <Header x:Data="&amp;LPevuno Muhasebe&amp;R&amp;P / &amp;N"/>
+        <Footer x:Data="&amp;C${escapeXml(`${expStartDate || ''} - ${expEndDate || ''}`)}"/>
+      </PageSetup>
+      <FitToPage/>
+      <Print>
+        <ValidPrinterInfo/>
+        <PaperSizeIndex>9</PaperSizeIndex>
+        <FitWidth>1</FitWidth>
+        <FitHeight>0</FitHeight>
+      </Print>
+    </WorksheetOptions>
+  </Worksheet>
+</Workbook>`;
+
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `muhasebe-a4-${expStartDate || 'tum'}-${expEndDate || 'tum'}.xls`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const exportPdfA4 = () => {
+  const rowsHtml = combinedRows
+    .map(
+      (r) => `
+      <tr>
+        <td>${r.date || '-'}</td>
+        <td>${r.entryType === 'payout' ? 'Hakkediş' : 'Masraf'}</td>
+        <td>${r.category || '-'}${r.workerName ? ` — ${r.workerName}` : ''}</td>
+        <td>${r.paymentMethod || '-'}</td>
+        <td>${r.description || '-'}</td>
+        <td class="num">${Number(r.amount || 0).toFixed(2)} TL</td>
+      </tr>`
+    )
+    .join('');
+
+  const summaryHtml = workerSummaryEntries
+    .map(([name, val]) => `<span class="chip">${name}: <strong>${val.toFixed(2)} TL</strong></span>`)
+    .join('');
+
+  const win = window.open('', '_blank', 'width=900,height=700');
+  if (!win) return;
+  win.document.write(`
+    <html>
+      <head>
+        <title>Giderler ve Hakkedişler (A4)</title>
+        <style>
+          @page { size: A4 portrait; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; font-size: 10.5px; }
+          h1 { font-size: 16px; margin: 0 0 4px; }
+          .meta { color: #475569; font-size: 10px; margin-bottom: 10px; }
+          .kpis { display: flex; gap: 8px; margin-bottom: 12px; }
+          .kpi { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; }
+          .kpi span { display: block; font-size: 9px; color: #64748b; }
+          .kpi strong { font-size: 12px; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+          th, td { border: 1px solid #cbd5e1; padding: 5px 6px; word-break: break-word; }
+          th { background: #f1f5f9; text-align: left; font-size: 9.5px; }
+          .num { text-align: right; white-space: nowrap; }
+          .summary { margin-top: 12px; border: 1px solid #fcd34d; background: #fffbeb; padding: 8px; border-radius: 6px; }
+          .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+          .chip { background: #fff; border: 1px solid #fde68a; padding: 3px 7px; border-radius: 5px; font-size: 9.5px; }
+        </style>
+      </head>
+      <body>
+        <h1>Giderler, Hakkedişler &amp; Muhasebe</h1>
+        <div class="meta">Filtre Aralığı: ${expStartDate || '-'} / ${expEndDate || '-'}</div>
+        <div class="kpis">
+          <div class="kpi"><span>Masraf</span><strong>${totalExpense.toFixed(2)} TL</strong></div>
+          <div class="kpi"><span>Ödenen Hakkediş</span><strong>${totalWorkerPayoutsSummary.toFixed(2)} TL</strong></div>
+          <div class="kpi"><span>Toplam Çıkış</span><strong>${(totalExpense + totalWorkerPayoutsSummary).toFixed(2)} TL</strong></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:13%">Tarih</th>
+              <th style="width:11%">Tür</th>
+              <th style="width:25%">Kategori / Personel</th>
+              <th style="width:13%">Ödeme</th>
+              <th style="width:24%">Açıklama</th>
+              <th style="width:14%; text-align:right;">Tutar</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml || '<tr><td colspan="6" style="text-align:center;">Kayıt yok</td></tr>'}</tbody>
+        </table>
+        <div class="summary">
+          <strong>Personele Ödenen Hakkedişler Özeti — Toplam: ${totalWorkerPayoutsSummary.toFixed(2)} TL</strong>
+          <div class="chips">${summaryHtml || '<span>Kayıt yok</span>'}</div>
+        </div>
+      </body>
+    </html>
+  `);
+  win.document.close();
+  win.focus();
+  win.print();
+};
+  
   // Elle girilen "Personel Hakkediş" kayıtlarını da aynı özete ekle
   filteredExpenses
     .filter((i) => i.entryType === 'payout' || i.category === 'Personel Hakkediş')
