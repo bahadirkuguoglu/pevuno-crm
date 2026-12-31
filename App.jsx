@@ -371,6 +371,29 @@ const [expenseForm, setExpenseForm] = useState({
   amount: '',
   description: '',
 });
+  const [expStartDate, setExpStartDate] = useState(() => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+});
+const [expEndDate, setExpEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+const [expSearch, setExpSearch] = useState('');
+const [expTypeFilter, setExpTypeFilter] = useState('all');
+const [expMethodFilter, setExpMethodFilter] = useState('all');
+const [expReceiptOnly, setExpReceiptOnly] = useState(false);
+const [editingExpId, setEditingExpId] = useState(null);
+const [expExtra, setExpExtra] = useState({
+  entryType: 'expense',
+  paymentMethod: 'Nakit',
+  branchId: '',
+  workerName: '',
+  amount: '',
+  description: '',
+  hasReceipt: true,
+  cardPeriod: ''
+});
+  const [lockedMonths, setLockedMonths] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('pevuno_locked_expense_months') || '[]'); } catch { return []; }
+  });
 const [manualBlockedDays, setManualBlockedDays] = useState(() => {
   try { return JSON.parse(localStorage.getItem('pevuno_blocked_days') || '[]'); } catch { return []; }
 });
@@ -3206,30 +3229,6 @@ handleAddJobItem={handleAddJobItem}
   const safeJobs = Array.isArray(jobs) ? jobs : [];
   const safeWorkers = Array.isArray(workers) ? workers : [];
   const safeBranches = Array.isArray(branches) ? branches : [];
-
-  const [expStartDate, setExpStartDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-  });
-  const [expEndDate, setExpEndDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [expSearch, setExpSearch] = useState('');
-  const [expTypeFilter, setExpTypeFilter] = useState('all');
-  const [expMethodFilter, setExpMethodFilter] = useState('all');
-  const [expReceiptOnly, setExpReceiptOnly] = useState(false);
-  const [editingExpId, setEditingExpId] = useState(null);
-  const [expExtra, setExpExtra] = useState({
-    entryType: 'expense',
-    paymentMethod: 'Nakit',
-    branchId: '',
-    workerName: '',
-    amount: '',
-    description: '',
-    hasReceipt: true,
-    cardPeriod: ''
-  });
-  const [lockedMonths, setLockedMonths] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('pevuno_locked_expense_months') || '[]'); } catch { return []; }
-  });
 
   const recurringTemplates = [
     { label: 'Ofis/Depo Kira', category: 'Diğer', paymentMethod: 'Havale / EFT', description: 'Aylık kira ödemesi' },
