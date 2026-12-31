@@ -3185,8 +3185,7 @@ handleAddJobItem={handleAddJobItem}
                     <div>
                       <h4 className="font-bold text-slate-800 text-sm">{getCleanDisplayName(w.name)} ({w.role === 'admin' ? 'Yönetici' : 'Saha'})</h4>
                       <p className="text-xs text-slate-500 font-mono">Kullanıcı Adı: <strong>{w.username}</strong> | Şifre: <strong className="text-emerald-700">{w.pin}</strong> | Tel: <strong className="text-blue-600">{w.phone || 'Girilmedi'}</strong></p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {(() => { const list = Array.isArray(w.branchIds) ? w.branchIds : Array.isArray(w.branch_ids) ? w.branch_ids : []; if (!list.length) return 'Tüm Branşlar'; return list.map(id => { const found = Array.isArray(branches) ? branches.find(b => b.id === id) : null; return (found?.label || found?.name || id).trim(); }).join(', '); })()}</p>
-                    </div>
+<p className="text-[11px] text-slate-500 mt-0.5">Branşlar: {(() => { const list = Array.isArray(w.branchIds) ? w.branchIds : Array.isArray(w.branch_ids) ? w.branch_ids : []; if (!list.length) return 'Tüm Branşlar'; return list.map(id => { const found = Array.isArray(branches) ? branches.find(b => String(b?.id) === String(id) || String(b?.key) === String(id)) : null; const label = found?.label || found?.name || (String(id).toLowerCase().includes('peyzaj') ? 'Bahçe | Peyzaj' : id); return String(label).trim(); }).join(', '); })()}</p>
                     <div className="flex items-center space-x-2">
                      <button type="button" onClick={() => { setEditingWorkerId(w.id); setNewWorkerUsername(w.username || ''); setNewWorkerName(w.name || ''); setNewWorkerPin(w.pin || ''); setNewWorkerPhone(w.phone || ''); setNewWorkerRole(w.role || 'worker'); setNewWorkerBranches(Array.isArray(w.branchIds) ? w.branchIds : []); }} className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1">
                         <Edit3 className="w-3.5 h-3.5" />
@@ -3200,119 +3199,464 @@ handleAddJobItem={handleAddJobItem}
             </div>
           </div>
         )}
-{activeTab === 'expenses' && currentUser.role === 'admin' && (
-  <div className="space-y-6 max-w-4xl mx-auto">
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold text-slate-900">Giderler & Masraflar</h2>
-        <div className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl">
-          Bu Ay Masraf: {monthlyExpensesTotal.toFixed(2)} TL
-        </div>
-      </div>
 
-      <form onSubmit={handleAddExpense} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <input
-          type="date"
-          value={expenseForm.date}
-          onChange={(e) => setExpenseForm((prev) => ({ ...prev, date: e.target.value }))}
-          className="border rounded-xl px-3 py-2 text-xs"
-        />
-        <select
-          value={expenseForm.category}
-          onChange={(e) => setExpenseForm((prev) => ({ ...prev, category: e.target.value }))}
-          className="border rounded-xl px-3 py-2 text-xs bg-white"
-        >
-          <option value="Akaryakıt">Akaryakıt</option>
-          <option value="Kimyasal Temizleyici">Kimyasal Temizleyici</option>
-          <option value="Koltuk Kokusu">Koltuk Kokusu</option>
-          <option value="Sarf Malzeme">Sarf Malzeme</option>
-          <option value="Araç Bakım">Araç Bakım</option>
-          <option value="Reklam">Reklam</option>
-          <option value="Diğer">Diğer</option>
-        </select>
-        <select
-          value={expenseForm.branchId}
-          onChange={(e) => setExpenseForm((prev) => ({ ...prev, branchId: e.target.value }))}
-          className="border rounded-xl px-3 py-2 text-xs bg-white"
-        >
-          <option value="">İş Kolu (isteğe bağlı)</option>
-          {(branches || []).map((br) => (
-            <option key={br.id} value={br.id}>
-              {br.name}
-            </option>
+                {activeTab === 'expenses' && currentUser.role === 'admin' && (() => {
+  const safeExpenses = Array.isArray(companyExpenses) ? companyExpenses : [];
+  const safeJobs = Array.isArray(jobs) ? jobs : [];
+  const safeWorkers = Array.isArray(workers) ? workers : [];
+  const safeBranches = Array.isArray(branches) ? branches : [];
+
+  const [expStartDate, setExpStartDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+  });
+  const [expEndDate, setExpEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [expSearch, setExpSearch] = useState('');
+  const [expTypeFilter, setExpTypeFilter] = useState('all');
+  const [expMethodFilter, setExpMethodFilter] = useState('all');
+  const [expReceiptOnly, setExpReceiptOnly] = useState(false);
+  const [editingExpId, setEditingExpId] = useState(null);
+  const [expExtra, setExpExtra] = useState({
+    entryType: 'expense',
+    paymentMethod: 'Nakit',
+    branchId: '',
+    workerName: '',
+    amount: '',
+    description: '',
+    hasReceipt: true,
+    cardPeriod: ''
+  });
+  const [lockedMonths, setLockedMonths] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('pevuno_locked_expense_months') || '[]'); } catch { return []; }
+  });
+
+  const recurringTemplates = [
+    { label: 'Ofis/Depo Kira', category: 'Diğer', paymentMethod: 'Havale / EFT', description: 'Aylık kira ödemesi' },
+    { label: 'Yazılım/Hosting', category: 'Diğer', paymentMethod: 'Kredi Kartı', description: 'Bulut / CRM abonelik' },
+    { label: 'Kasko/Sigorta', category: 'Araç Bakım', paymentMethod: 'Kredi Kartı', description: 'Araç sigorta/kasko taksiti' },
+    { label: 'Muhasebe', category: 'Diğer', paymentMethod: 'Havale / EFT', description: 'Mali müşavir ücreti' }
+  ];
+
+  const currentMonthKey = new Date().toISOString().slice(0, 7);
+  const monthExpenses = safeExpenses.filter((e) => String(e?.date || '').slice(0, 7) === currentMonthKey);
+  const monthGeneralTotal = monthExpenses.filter((e) => (e?.entryType || 'expense') !== 'payout').reduce((s, e) => s + (Number(e?.amount) || 0), 0);
+  const monthPayoutTotal = monthExpenses.filter((e) => (e?.entryType || 'expense') === 'payout').reduce((s, e) => s + (Number(e?.amount) || 0), 0);
+  const monthOutflowTotal = monthGeneralTotal + monthPayoutTotal;
+  const monthRevenue = safeJobs
+    .filter((j) => ['completed', 'tamamlandı', 'done'].includes(String(j?.status || '').toLowerCase()) && String(j?.date || j?.createdAt || '').slice(0, 7) === currentMonthKey)
+    .reduce((s, j) => s + (Number(j?.totalAmount ?? j?.total ?? 0) || 0), 0);
+  const monthNetProfit = monthRevenue - monthOutflowTotal;
+
+  const filteredExpenses = safeExpenses.filter((e) => {
+    const d = String(e?.date || '');
+    if (expStartDate && d < expStartDate) return false;
+    if (expEndDate && d > expEndDate) return false;
+    const type = e?.entryType || 'expense';
+    if (expTypeFilter !== 'all' && type !== expTypeFilter) return false;
+    if (expMethodFilter !== 'all' && (e?.paymentMethod || 'Nakit') !== expMethodFilter) return false;
+    if (expReceiptOnly && !e?.hasReceipt) return false;
+    if (expSearch.trim()) {
+      const q = expSearch.toLowerCase();
+      const hay = `${e?.category || ''} ${e?.description || ''} ${e?.workerName || ''} ${e?.cardPeriod || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const methodTotals = filteredExpenses.reduce((acc, e) => {
+    const m = e?.paymentMethod || 'Nakit';
+    acc[m] = (acc[m] || 0) + (Number(e?.amount) || 0);
+    return acc;
+  }, {});
+
+  const branchTotals = filteredExpenses.reduce((acc, e) => {
+    const key = e?.branchId || 'Genel';
+    acc[key] = (acc[key] || 0) + (Number(e?.amount) || 0);
+    return acc;
+  }, {});
+
+  const pendingPayouts = safeJobs
+    .filter((j) => ['completed', 'tamamlandı', 'done'].includes(String(j?.status || '').toLowerCase()) && !j?.payoutPaid)
+    .reduce((acc, j) => {
+      const list = Array.isArray(j?.assignedWorkers) && j.assignedWorkers.length ? j.assignedWorkers : ['Ekip'];
+      const total = Number(j?.totalAmount ?? j?.total ?? 0) || 0;
+      const rate = Number(j?.payoutRate ?? 0.3) || 0.3;
+      const share = (total * rate) / list.length;
+      list.forEach((w) => {
+        const name = typeof w === 'string' ? w : (w?.name || 'Personel');
+        acc[name] = (acc[name] || 0) + share;
+      });
+      return acc;
+    }, {});
+
+  const persistExpenses = (nextList) => {
+    if (typeof setCompanyExpenses === 'function') setCompanyExpenses(nextList);
+    try { localStorage.setItem('pevuno_company_expenses', JSON.stringify(nextList)); } catch {}
+    if (typeof commitChange === 'function') {
+      try { commitChange('companyExpenses', nextList); } catch {}
+    }
+  };
+
+  const isMonthLocked = (dateStr) => lockedMonths.includes(String(dateStr || '').slice(0, 7));
+
+  const toggleLockMonth = (ym) => {
+    if (!ym) return;
+    const next = lockedMonths.includes(ym) ? lockedMonths.filter((x) => x !== ym) : [...lockedMonths, ym];
+    setLockedMonths(next);
+    try { localStorage.setItem('pevuno_locked_expense_months', JSON.stringify(next)); } catch {}
+  };
+
+  const getBranchLabel = (id) => {
+    if (!id) return 'Genel';
+    const found = safeBranches.find((b) => String(b?.id) === String(id) || String(b?.key) === String(id));
+    return found?.label || found?.name || id;
+  };
+
+  const handleSaveFullExpense = (e) => {
+    e.preventDefault();
+    const dateVal = expenseForm?.date || new Date().toISOString().slice(0, 10);
+    if (isMonthLocked(dateVal)) {
+      alert('Bu ay kilitli. Değişiklik için ay kilidini açın.');
+      return;
+    }
+    const amt = Number(expExtra.amount || expenseForm?.amount || 0);
+    if (!amt || amt <= 0) {
+      alert('Geçerli bir tutar girin.');
+      return;
+    }
+    const record = {
+      id: editingExpId || `exp-${Date.now()}`,
+      date: dateVal,
+      entryType: expExtra.entryType,
+      category: expExtra.entryType === 'payout' ? 'Personel Hakkediş' : (expenseForm?.category || 'Diğer'),
+      branchId: expExtra.branchId || expenseForm?.branchId || '',
+      workerName: expExtra.workerName || '',
+      paymentMethod: expExtra.paymentMethod || expenseForm?.paymentMethod || 'Nakit',
+      amount: amt,
+      description: expExtra.description || expenseForm?.description || '',
+      hasReceipt: Boolean(expExtra.hasReceipt),
+      cardPeriod: expExtra.paymentMethod === 'Kredi Kartı' ? (expExtra.cardPeriod || '') : ''
+    };
+    const nextList = editingExpId
+      ? safeExpenses.map((x) => (x.id === editingExpId ? record : x))
+      : [record, ...safeExpenses];
+    persistExpenses(nextList);
+    setEditingExpId(null);
+    setExpExtra((prev) => ({ ...prev, amount: '', description: '', cardPeriod: '' }));
+  };
+
+  const handleMarkPayoutPaid = (workerName, amount) => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (isMonthLocked(today)) {
+      alert('Bu ay kilitli.');
+      return;
+    }
+    const record = {
+      id: `pay-${Date.now()}`,
+      date: today,
+      entryType: 'payout',
+      category: 'Personel Hakkediş',
+      branchId: '',
+      workerName,
+      paymentMethod: 'Havale / EFT',
+      amount: Number(amount.toFixed(2)),
+      description: `${workerName} hakkediş ödemesi`,
+      hasReceipt: true,
+      cardPeriod: ''
+    };
+    persistExpenses([record, ...safeExpenses]);
+  };
+
+  const handleDeleteExpense = (item) => {
+    if (isMonthLocked(item?.date)) {
+      alert('Kilitli ay kaydı silinemez.');
+      return;
+    }
+    persistExpenses(safeExpenses.filter((x) => x.id !== item.id));
+  };
+
+  const exportExcelCsv = () => {
+    const headers = ['Tarih', 'Tür', 'Kategori', 'Personel', 'İş Kolu', 'Ödeme Yöntemi', 'Ekstre Dönemi', 'Fiş/Fatura', 'Tutar (TL)', 'Açıklama'];
+    const rows = filteredExpenses.map((x) => [
+      x.date || '',
+      x.entryType === 'payout' ? 'Hakkediş' : 'Masraf',
+      x.category || '',
+      x.workerName || '',
+      getBranchLabel(x.branchId),
+      x.paymentMethod || 'Nakit',
+      x.cardPeriod || '',
+      x.hasReceipt ? 'Var' : 'Yok',
+      Number(x.amount || 0).toFixed(2),
+      `"${String(x.description || '').replace(/"/g, '""')}"`
+    ]);
+    const totalSum = filteredExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    rows.push(['', '', '', '', '', '', '', 'TOPLAM', totalSum.toFixed(2), '']);
+    const csv = '\uFEFF' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pevuno-giderler-${expStartDate}_${expEndDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPdfPrint = () => {
+    const totalSum = filteredExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const htmlRows = filteredExpenses.map((x) =>
+      `<tr><td>${x.date || ''}</td><td>${x.entryType === 'payout' ? 'Hakkediş' : 'Masraf'}</td><td>${x.category || ''}</td><td>${x.workerName || '-'}</td><td>${getBranchLabel(x.branchId)}</td><td>${x.paymentMethod || ''}</td><td>${x.hasReceipt ? 'Evet' : 'Hayır'}</td><td style="text-align:right">${Number(x.amount || 0).toFixed(2)} TL</td><td>${x.description || ''}</td></tr>`
+    ).join('');
+    const win = window.open('', '_blank');
+    if (!win) return;
+    win.document.write(`<html><head><title>Gider Raporu</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px}th{background:#f1f5f9;text-align:left}</style></head><body><h2>Pevuno Solution — Gider & Hakkediş Raporu</h2><p>Tarih Aralığı: ${expStartDate} / ${expEndDate} | Toplam: <strong>${totalSum.toFixed(2)} TL</strong></p><table><thead><tr><th>Tarih</th><th>Tür</th><th>Kategori</th><th>Personel</th><th>İş Kolu</th><th>Ödeme</th><th>Fiş</th><th>Tutar</th><th>Açıklama</th></tr></thead><tbody>${htmlRows}</tbody></table></body></html>`);
+    win.document.close();
+    win.print();
+  };
+
+  return (
+    <div className="space-y-6 max-w-6xl mx-auto">
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">Giderler, Hakkedişler & Muhasebe</h2>
+            <p className="text-xs text-slate-500">Bu Ay Toplam Çıkış: {(monthOutflowTotal || monthlyExpensesTotal || 0).toFixed(2)} TL</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => toggleLockMonth(currentMonthKey)} className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 hover:bg-slate-50">
+              {lockedMonths.includes(currentMonthKey) ? 'Ay Kilidini Aç' : 'Bu Ayı Kilitle'}
+            </button>
+            <button type="button" onClick={exportExcelCsv} className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700">
+              Excel İndir
+            </button>
+            <button type="button" onClick={exportPdfPrint} className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800">
+              PDF İndir
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+            <div className="text-[11px] text-slate-500">Bu Ay Masraf</div>
+            <div className="text-base font-bold text-slate-900">{monthGeneralTotal.toFixed(2)} TL</div>
+          </div>
+          <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+            <div className="text-[11px] text-slate-500">Ödenen Hakkediş</div>
+            <div className="text-base font-bold text-amber-700">{monthPayoutTotal.toFixed(2)} TL</div>
+          </div>
+          <div className="p-3.5 rounded-xl border border-rose-200 bg-rose-50">
+            <div className="text-[11px] text-rose-700">Toplam Çıkış</div>
+            <div className="text-base font-bold text-rose-800">{monthOutflowTotal.toFixed(2)} TL</div>
+          </div>
+          <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50">
+            <div className="text-[11px] text-emerald-700">Tahmini Net Kâr</div>
+            <div className="text-base font-bold text-emerald-800">{monthNetProfit.toFixed(2)} TL</div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-slate-600">Sabit Gider Şablonları:</span>
+          {recurringTemplates.map((tpl) => (
+            <button
+              key={tpl.label}
+              type="button"
+              onClick={() => {
+                setExpenseForm((prev) => ({ ...prev, category: tpl.category, paymentMethod: tpl.paymentMethod }));
+                setExpExtra((prev) => ({ ...prev, entryType: 'expense', paymentMethod: tpl.paymentMethod, description: tpl.description }));
+              }}
+              className="px-2.5 py-1 rounded-lg text-xs border border-slate-200 bg-slate-50 hover:bg-slate-100"
+            >
+              + {tpl.label}
+            </button>
           ))}
-        </select>
-        <select
-          value={expenseForm.paymentMethod}
-          onChange={(e) => setExpenseForm((prev) => ({ ...prev, paymentMethod: e.target.value }))}
-          className="border rounded-xl px-3 py-2 text-xs bg-white"
-        >
-          <option value="Nakit">Nakit</option>
-          <option value="Kredi Kartı">Kredi Kartı</option>
-          <option value="Havale / EFT">Havale / EFT</option>
-        </select>
-        <input
-          type="number"
-          step="0.01"
-          min="0"
-          value={expenseForm.amount}
-          onChange={(e) => setExpenseForm((prev) => ({ ...prev, amount: e.target.value }))}
-          placeholder="Tutar (TL)"
-          className="border rounded-xl px-3 py-2 text-xs"
-        />
-        <input
-          type="text"
-          value={expenseForm.description}
-          onChange={(e) => setExpenseForm((prev) => ({ ...prev, description: e.target.value }))}
-          placeholder="Açıklama"
-          className="border rounded-xl px-3 py-2 text-xs"
-        />
-        <div className="sm:col-span-3 flex justify-end">
-          <button
-            type="submit"
-            className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs"
-          >
-            Masraf Ekle
-          </button>
         </div>
-      </form>
 
-      <div className="space-y-2 pt-3 border-t">
-        {(companyExpenses || []).length === 0 ? (
-          <div className="text-xs text-slate-500">Henüz kayıtlı masraf yok.</div>
-        ) : (
-          companyExpenses.map((exp) => {
-            const branchName = (branches || []).find((b) => String(b.id) === String(exp.branchId))?.name;
-            return (
-              <div
-                key={exp.id}
-                className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border rounded-xl px-3 py-2 text-xs"
-              >
-                <div>
-                  <span className="font-bold text-slate-900">{exp.category}</span>
-                  <span className="text-slate-500"> · {exp.date}</span>
-                  {branchName && <span className="text-slate-500"> · {branchName}</span>}
-                  <span className="text-slate-500"> · {exp.paymentMethod}</span>
-                  {exp.description && <span className="text-slate-700"> — {exp.description}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-bold text-rose-700">{Number(exp.amount || 0).toFixed(2)} TL</span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteExpense(exp.id)}
-                    className="text-rose-600 font-bold"
-                  >
-                    Sil
+        <form onSubmit={handleSaveFullExpense} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input type="date" value={expenseForm?.date || ''} onChange={(e) => setExpenseForm((prev) => ({ ...prev, date: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs" />
+          <select value={expExtra.entryType} onChange={(e) => setExpExtra((prev) => ({ ...prev, entryType: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs bg-white">
+            <option value="expense">Masraf</option>
+            <option value="payout">Personel Hakkediş</option>
+          </select>
+          <select value={expenseForm?.category || 'Diğer'} onChange={(e) => setExpenseForm((prev) => ({ ...prev, category: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs bg-white">
+            <option value="Akaryakıt">Akaryakıt</option>
+            <option value="Kimyasal Temizleyici">Kimyasal Temizleyici</option>
+            <option value="Koltuk Kokusu">Koltuk Kokusu</option>
+            <option value="Sarf Malzeme">Sarf Malzeme</option>
+            <option value="Araç Bakım">Araç Bakım</option>
+            <option value="Reklam">Reklam</option>
+            <option value="Personel Hakkediş">Personel Hakkediş</option>
+            <option value="Diğer">Diğer</option>
+          </select>
+          <select value={expExtra.paymentMethod} onChange={(e) => setExpExtra((prev) => ({ ...prev, paymentMethod: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs bg-white">
+            <option value="Nakit">Nakit</option>
+            <option value="Kredi Kartı">Kredi Kartı</option>
+            <option value="Havale / EFT">Havale / EFT</option>
+          </select>
+
+          <select value={expExtra.branchId} onChange={(e) => setExpExtra((prev) => ({ ...prev, branchId: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs bg-white">
+            <option value="">İş Kolu (isteğe bağlı)</option>
+            {safeBranches.map((b) => <option key={b.id || b.key} value={b.id || b.key}>{b.label || b.name}</option>)}
+          </select>
+          <input type="text" placeholder="Personel (hakkediş için)" value={expExtra.workerName} list="pevuno-worker-list" onChange={(e) => setExpExtra((prev) => ({ ...prev, workerName: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs" />
+          <datalist id="pevuno-worker-list">
+            {safeWorkers.map((w) => <option key={w.id || w.name} value={w.name} />)}
+          </datalist>
+          <input type="number" step="0.01" min="0" placeholder="Tutar (TL)" value={expExtra.amount} onChange={(e) => setExpExtra((prev) => ({ ...prev, amount: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs" />
+          <input type="text" placeholder="Açıklama" value={expExtra.description} onChange={(e) => setExpExtra((prev) => ({ ...prev, description: e.target.value }))} className="border rounded-xl px-3 py-2 text-xs" />
+
+          {expExtra.paymentMethod === 'Kredi Kartı' && (
+            <input type="text" placeholder="Ekstre Dönemi / Taksit Notu (örn. Ocak 2027 - 3 Taksit)" value={expExtra.cardPeriod} onChange={(e) => setExpExtra((prev) => ({ ...prev, cardPeriod: e.target.value }))} className="sm:col-span-2 border rounded-xl px-3 py-2 text-xs" />
+          )}
+          <label className="flex items-center gap-2 text-xs text-slate-700 px-1">
+            <input type="checkbox" checked={expExtra.hasReceipt} onChange={(e) => setExpExtra((prev) => ({ ...prev, hasReceipt: e.target.checked }))} />
+            Fiş / Fatura Mevcut
+          </label>
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold py-2 px-4 rounded-xl">
+              {editingExpId ? 'Kaydı Güncelle' : 'Masraf Ekle'}
+            </button>
+            {editingExpId && (
+              <button type="button" onClick={() => { setEditingExpId(null); setExpExtra((p) => ({ ...p, amount: '', description: '' })); }} className="px-3 py-2 rounded-xl border text-xs">
+                İptal
+              </button>
+            )}
+          </div>
+        </form>
+
+        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2">
+          <div className="text-xs font-bold text-amber-900">Bekleyen Personel Hakkedişleri (Tahmini)</div>
+          {Object.keys(pendingPayouts).length === 0 ? (
+            <div className="text-xs text-slate-500">Bekleyen hakkediş bulunmuyor.</div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(pendingPayouts).map(([name, amt]) => (
+                <div key={name} className="flex items-center gap-2 bg-white border border-amber-200 rounded-xl px-3 py-1.5 text-xs">
+                  <span className="font-semibold text-slate-800">{name}:</span>
+                  <span className="text-amber-800 font-bold">{amt.toFixed(2)} TL</span>
+                  <button type="button" onClick={() => handleMarkPayoutPaid(name, amt)} className="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] hover:bg-emerald-700">
+                    Ödendi İşaretle
                   </button>
                 </div>
-              </div>
-            );
-          })
-        )}
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="rounded-xl border border-slate-200 p-3 flex flex-wrap gap-3 items-center">
+            <span className="font-semibold text-slate-700">Ödeme Kırılımı:</span>
+            {Object.entries(methodTotals).map(([m, val]) => (
+              <span key={m} className="px-2 py-1 rounded-lg bg-slate-100">{m}: <strong>{val.toFixed(2)} TL</strong></span>
+            ))}
+          </div>
+          <div className="rounded-xl border border-slate-200 p-3 flex flex-wrap gap-3 items-center">
+            <span className="font-semibold text-slate-700">İş Kolu Kırılımı:</span>
+            {Object.entries(branchTotals).map(([b, val]) => (
+              <span key={b} className="px-2 py-1 rounded-lg bg-slate-100">{getBranchLabel(b)}: <strong>{val.toFixed(2)} TL</strong></span>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+          <input type="date" value={expStartDate} onChange={(e) => setExpStartDate(e.target.value)} className="border rounded-xl px-2.5 py-1.5 text-xs" />
+          <input type="date" value={expEndDate} onChange={(e) => setExpEndDate(e.target.value)} className="border rounded-xl px-2.5 py-1.5 text-xs" />
+          <select value={expTypeFilter} onChange={(e) => setExpTypeFilter(e.target.value)} className="border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+            <option value="all">Tüm Türler</option>
+            <option value="expense">Masraf</option>
+            <option value="payout">Hakkediş</option>
+          </select>
+          <select value={expMethodFilter} onChange={(e) => setExpMethodFilter(e.target.value)} className="border rounded-xl px-2.5 py-1.5 text-xs bg-white">
+            <option value="all">Tüm Ödemeler</option>
+            <option value="Nakit">Nakit</option>
+            <option value="Kredi Kartı">Kredi Kartı</option>
+            <option value="Havale / EFT">Havale / EFT</option>
+          </select>
+          <input type="text" placeholder="Ara (kişi, not, dönem)..." value={expSearch} onChange={(e) => setExpSearch(e.target.value)} className="border rounded-xl px-2.5 py-1.5 text-xs" />
+          <label className="flex items-center gap-1.5 text-xs px-2">
+            <input type="checkbox" checked={expReceiptOnly} onChange={(e) => setExpReceiptOnly(e.target.checked)} />
+            Sadece Fişli
+          </label>
+        </div>
+
+        <div className="overflow-x-auto border rounded-xl">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-slate-50 text-slate-600 border-b">
+              <tr>
+                <th className="p-2.5">Tarih</th>
+                <th className="p-2.5">Tür</th>
+                <th className="p-2.5">Kategori / Personel</th>
+                <th className="p-2.5">İş Kolu</th>
+                <th className="p-2.5">Ödeme & Dönem</th>
+                <th className="p-2.5">Belge</th>
+                <th className="p-2.5 text-right">Tutar</th>
+                <th className="p-2.5 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {filteredExpenses.length === 0 ? (
+                <tr><td colSpan="8" className="p-4 text-center text-slate-400">Seçili aralıkta kayıt bulunamadı.</td></tr>
+              ) : filteredExpenses.map((item) => {
+                const locked = isMonthLocked(item.date);
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50/70">
+                    <td className="p-2.5 whitespace-nowrap">{item.date}</td>
+                    <td className="p-2.5">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${item.entryType === 'payout' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}`}>
+                        {item.entryType === 'payout' ? 'Hakkediş' : 'Masraf'}
+                      </span>
+                    </td>
+                    <td className="p-2.5">
+                      <div className="font-semibold text-slate-800">{item.category || 'Diğer'}</div>
+                      {item.workerName && <div className="text-[11px] text-slate-500">{item.workerName}</div>}
+                      {item.description && <div className="text-[11px] text-slate-400">{item.description}</div>}
+                    </td>
+                    <td className="p-2.5">{getBranchLabel(item.branchId)}</td>
+                    <td className="p-2.5">
+                      <div>{item.paymentMethod || 'Nakit'}</div>
+                      {item.cardPeriod && <div className="text-[10px] text-indigo-600">{item.cardPeriod}</div>}
+                    </td>
+                    <td className="p-2.5">{item.hasReceipt ? 'Fişli' : 'Belgesiz'}</td>
+                    <td className="p-2.5 text-right font-bold">{Number(item.amount || 0).toFixed(2)} TL</td>
+                    <td className="p-2.5 text-right whitespace-nowrap space-x-1.5">
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => {
+                          setEditingExpId(item.id);
+                          setExpenseForm((p) => ({ ...p, date: item.date, category: item.category || 'Diğer', branchId: item.branchId || '', paymentMethod: item.paymentMethod || 'Nakit' }));
+                          setExpExtra({
+                            entryType: item.entryType || 'expense',
+                            paymentMethod: item.paymentMethod || 'Nakit',
+                            branchId: item.branchId || '',
+                            workerName: item.workerName || '',
+                            amount: String(item.amount || ''),
+                            description: item.description || '',
+                            hasReceipt: Boolean(item.hasReceipt),
+                            cardPeriod: item.cardPeriod || ''
+                          });
+                        }}
+                        className="px-2 py-1 rounded border text-[11px] disabled:opacity-40"
+                      >
+                        Düzenle
+                      </button>
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => handleDeleteExpense(item)}
+                        className="px-2 py-1 rounded border border-rose-200 text-rose-600 text-[11px] disabled:opacity-40"
+                      >
+                        Sil
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
-  </div>
-)}
+  );
+})()}
         
         {activeTab === 'catalog' && currentUser.role === 'admin' && (
           <div className="space-y-6 max-w-4xl mx-auto">
