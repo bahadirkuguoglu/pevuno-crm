@@ -4683,11 +4683,27 @@ window.dispatchEvent(new CustomEvent('pevuno-job-updated', { detail: updatedJob 
                     <button
                       type="button"
                       title="Personeli çıkar"
-                      onClick={() => {
-                        const nextWorkers = (job.assignedWorkers || []).filter((n) => n !== wName);
-                        const nextDetails = details.filter((d) => d.workerName !== wName);
-                        applyJobUpdate(nextWorkers, nextDetails);
-                      }}
+onClick={() => {
+  const nextWorkers = (job.assignedWorkers || []).filter((n) => n !== wName);
+  const nextDetails = (job.workerHakedisDetails || []).filter((d) => d.workerName !== wName);
+  const updatedJob = { ...job, assignedWorkers: nextWorkers, workerHakedisDetails: nextDetails };
+
+  if (typeof applyJobUpdate === 'function') {
+    applyJobUpdate(nextWorkers, nextDetails);
+  }
+
+  window.dispatchEvent(new CustomEvent('pevuno-job-updated', { detail: updatedJob }));
+  try {
+    const raw = localStorage.getItem('pevuno_jobs') || localStorage.getItem('jobs');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const nextList = parsed.map((j) => (j.id === job.id ? updatedJob : j));
+        localStorage.setItem('pevuno_jobs', JSON.stringify(nextList));
+      }
+    }
+  } catch (_) {}
+}}
                       className="px-2 py-1 text-xs font-extrabold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg bg-white"
                     >
                       ×
