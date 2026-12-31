@@ -1662,10 +1662,10 @@ const completionBranchText = joinedBranches
 }, 0);
 
 const effectiveWorkers = Math.max(1, Number(workerCount) || 1);
-const setupMinutes = Math.min(20, Math.round(rawBaseMinutes * 0.15));
-const factor = effectiveWorkers === 1 ? 1 : effectiveWorkers === 2 ? 0.65 : effectiveWorkers === 3 ? 0.5 : 0.42;
+const wpSetupMinutes = Math.min(20, Math.round(rawBaseMinutes * 0.15));
+const wpFactor = effectiveWorkers === 1 ? 1 : effectiveWorkers === 2 ? 0.65 : effectiveWorkers === 3 ? 0.5 : 0.42;
 const estimatedMinutes = rawBaseMinutes > 0
-  ? Math.max(30, Math.ceil((setupMinutes + Math.max(0, rawBaseMinutes - setupMinutes) * factor) / 15) * 15)
+  ? Math.max(30, Math.ceil((wpSetupMinutes + Math.max(0, rawBaseMinutes - wpSetupMinutes) * wpFactor) / 15) * 15)
   : 0;
 
 const formatDurationTR = (mins) => {
