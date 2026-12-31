@@ -3309,6 +3309,19 @@ handleAddJobItem={handleAddJobItem}
       const perPerson = amt / list.length;
       list.forEach((w) => addWorkerAmount(typeof w === 'string' ? w : (w?.name || w?.fullName), perPerson));
     }
+    } else {
+  const rawObj = job.workerFees || job.staffPayouts || job.hakkedis || job.workerShares || null;
+  if (rawObj && typeof rawObj === 'object') {
+    Object.entries(rawObj).forEach(([k, v]) => addWorkerAmount(k, v));
+  }
+  const singleAmt = Number(job.workerFee || job.staffPayment || job.hakkedisAmount || 0);
+  if (singleAmt > 0) {
+    const names = Array.isArray(job.assignedWorkers) && job.assignedWorkers.length > 0
+      ? job.assignedWorkers
+      : [job.workerName || 'Personel'];
+    names.forEach((w) => addWorkerAmount(typeof w === 'string' ? w : (w?.name || w?.fullName), singleAmt / names.length));
+  }
+}
   });
 
   // Elle girilen "Personel Hakkediş" kayıtlarını da aynı özete ekle
