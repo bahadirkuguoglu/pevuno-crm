@@ -3525,9 +3525,6 @@ combinedRows
 const workerSummaryEntries = Object.entries(jobPayoutsByWorker).sort((a, b) => b[1] - a[1]);
 const totalWorkerPayoutsSummary = workerSummaryEntries.reduce((s, [, v]) => s + v, 0);
 
-  const workerSummaryEntries = Object.entries(jobPayoutsByWorker).sort((a, b) => b[1] - a[1]);
-  const totalWorkerPayoutsSummary = workerSummaryEntries.reduce((s, [, v]) => s + v, 0);
-
   const totalOut = totalExpense + totalManualPayout;
   const periodRevenue = safeJobs
     .filter((j) => inDateRange(j.date || j.completedAt || j.createdAt))
