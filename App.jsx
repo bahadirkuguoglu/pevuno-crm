@@ -4451,6 +4451,11 @@ const [payRows, setPayRows] = useState(job.paymentDetails && job.paymentDetails.
     }
   };
 
+    const cardWorkerCount = Math.max(1, Array.isArray(job?.assignedWorkers) ? job.assignedWorkers.length : 1);
+const cardRawMinutes = Number(job?.durationMinutes || job?.totalDuration || job?.estimatedDurationMinutes || 130) || 130;
+const cardSetup = Math.min(20, Math.round(cardRawMinutes * 0.15));
+const cardFactor = cardWorkerCount === 1 ? 1 : cardWorkerCount === 2 ? 0.65 : cardWorkerCount === 3 ? 0.5 : 0.42;
+const cardEstimatedMinutes = Math.max(30, Math.ceil((cardSetup + Math.max(0, cardRawMinutes - cardSetup) * cardFactor) / 15) * 15);
 return (
     <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
       <div className="flex justify-between items-start border-b border-slate-100 pb-3">
@@ -4472,7 +4477,7 @@ return (
           <span>📅 Tarih: {formattedDate}</span>
           <span>⏱️ Başlangıç: {job.time || '10:00'}</span>
         </div>
-        <div className="text-purple-700">🏁 Tahmini Bitiş Saati: {estEndTime} (~{job.estimatedDurationMinutes || 30} dk)</div>
+<div className="text-purple-700">🏁 Tahmini Bitiş Saati: {estEndTime} (~{cardEstimatedMinutes} dk)</div>
         <p className="text-slate-600 font-normal pt-1 border-t border-emerald-200">📍 Adres: {job.address}</p>
         
         <div className="pt-2 flex gap-2">
